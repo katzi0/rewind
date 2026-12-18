@@ -1,0 +1,31 @@
+{
+  "name": "rewind-debug",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rewind — Video & Vinyl: the shop's back office (interview exercise).",
+  "type": "module",
+  "scripts": {
+    "start": "concurrently -k -n api,web -c blue,magenta \"npm:api\" \"npm:web\"",
+    "api": "node server/index.mjs 5173",
+    "web": "vite",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "ag-charts-community": "15.0.0",
+    "ag-charts-react": "15.0.0",
+    "ag-grid-community": "37.0.0",
+    "ag-grid-react": "37.0.0",
+    "express": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "7.18.8"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "concurrently": "10.1.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}
