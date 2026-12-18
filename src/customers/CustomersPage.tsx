@@ -13,6 +13,8 @@ export function CustomersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState<Customer | null>(null);
   const query = searchParams.get('q') ?? '';
+  // FIX (ticket 4): only the customer list is filtered by the search
+  const listParams = useMemo((): Record<string, string> => (query ? { q: query } : {}), [query]);
 
   const columns = useMemo<ColDef<Customer>[]>(() => {
     const columns: ColDef<Customer>[] = [
@@ -62,6 +64,7 @@ export function CustomersPage() {
 
       <DataGrid<Customer>
         url="/api/customers"
+        params={listParams}
         columns={columns}
         height={420}
         version={customers.version}

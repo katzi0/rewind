@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
-import { ColumnMovedEvent, GridReadyEvent, RowSelectionOptions, SelectionChangedEvent } from 'ag-grid-community';
+import { ColumnMovedEvent, GetRowIdParams, GridReadyEvent, RowSelectionOptions, SelectionChangedEvent } from 'ag-grid-community';
 import { getJson, ignoreAbort } from '../core/api';
 import { useConfig } from '../core/config';
 import { StockItem } from '../core/models';
@@ -16,6 +16,9 @@ const rowSelection: RowSelectionOptions<StockItem> = {
   headerCheckbox: false,
   enableClickSelection: true,
 };
+
+// FIX (ticket 2): give each row a stable id, so a new list from the server updates rows instead of replacing them
+const getRowId = (params: GetRowIdParams<StockItem>) => params.data.id;
 
 export function StockPage() {
   const config = useConfig();
@@ -79,6 +82,7 @@ export function StockPage() {
         </div>
       </section>
 
+      {/* FIX (ticket 2): getRowId. FIX (ticket 6): maintainColumnOrder keeps the saved order when the config replaces the column definitions */}
       <AgGridReact<StockItem>
         className="grid"
         containerStyle={{ height: 560 }}
@@ -86,6 +90,8 @@ export function StockPage() {
         rowData={rows}
         columnDefs={columnDefs}
         rowSelection={rowSelection}
+        getRowId={getRowId}
+        maintainColumnOrder
         quickFilterText={filter}
         onGridReady={onGridReady}
         onColumnMoved={onColumnMoved}

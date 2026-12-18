@@ -1,3 +1,5 @@
+> **Interviewer solution.** Fixes are marked `// FIX (ticket N)`. See `SOLUTION.md`. Never send this link to a candidate.
+
 # Rewind — Video & Vinyl
 
 Rewind is a video rental and record shop. This is the staff back office: the **Stock** list, the **Live board** for busy nights, and the **Customers** list with each member's card.

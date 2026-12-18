@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { errorText, sendJson } from '../core/api';
 import { Customer } from '../core/models';
 import { useToast } from '../core/toast';
@@ -37,7 +38,9 @@ export function NewCustomerModal() {
     }
   };
 
-  return (
+  // FIX (ticket 5): render into <body>, outside <main>. The page-in animation leaves a transform on <main>,
+  // so <main> is a stacking context and nothing inside it can go above the Rent out dialog.
+  return createPortal(
     <>
       <div className="backdrop backdrop-modal" onClick={close}></div>
       <section className="dialog new-customer" role="dialog" aria-modal="true" aria-labelledby="new-customer-title">
@@ -62,6 +65,7 @@ export function NewCustomerModal() {
           </div>
         </form>
       </section>
-    </>
+    </>,
+    document.body,
   );
 }

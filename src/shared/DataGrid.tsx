@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { AgGridReact } from 'ag-grid-react';
 import { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { getJson, ignoreAbort } from '../core/api';
@@ -13,14 +12,15 @@ interface DataGridProps<T> {
   height?: number;
   emptyText?: string;
   version?: number;
+  // FIX (ticket 4): the caller passes the query params; the grid no longer reads the page URL
+  params?: Record<string, string>;
   onRowClicked?: (row: T) => void;
 }
 
 /** A read-only grid that loads its rows from an API list endpoint ({ items: [...] }). */
-export function DataGrid<T>({ url, columns, height = 400, emptyText = 'Nothing here yet', version = 0, onRowClicked }: DataGridProps<T>) {
-  const [searchParams] = useSearchParams();
+export function DataGrid<T>({ url, columns, height = 400, emptyText = 'Nothing here yet', version = 0, params, onRowClicked }: DataGridProps<T>) {
   const [rows, setRows] = useState<T[] | null>(null);
-  const query = searchParams.toString();
+  const query = new URLSearchParams(params).toString(); // FIX (ticket 4)
 
   useEffect(() => {
     const controller = new AbortController();
