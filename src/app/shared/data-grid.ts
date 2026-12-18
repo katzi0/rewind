@@ -1,6 +1,5 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { combineLatest, switchMap } from 'rxjs';
 import { AgGridAngular } from 'ag-grid-angular';
@@ -33,13 +32,14 @@ import { gridTheme } from '../core/theme';
 })
 export class DataGrid<T> {
   private readonly http = inject(HttpClient);
-  private readonly route = inject(ActivatedRoute);
 
   readonly url = input.required<string>();
   readonly columns = input.required<ColDef<T>[]>();
   readonly height = input(400);
   readonly emptyText = input('Nothing here yet');
   readonly version = input(0);
+  // FIX (ticket 4): the caller passes the query params; the grid no longer reads the page URL
+  readonly params = input<Record<string, string>>({});
   readonly rowClicked = output<T>();
 
   protected readonly theme = gridTheme;
@@ -47,7 +47,7 @@ export class DataGrid<T> {
   protected readonly rows = signal<T[] | null>(null);
 
   constructor() {
-    combineLatest([toObservable(this.url), toObservable(this.version), this.route.queryParams])
+    combineLatest([toObservable(this.url), toObservable(this.version), toObservable(this.params)])
       .pipe(
         switchMap(([url, , params]) => this.http.get<{ items: T[] }>(url, { params })),
         takeUntilDestroyed(),

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval, startWith, switchMap } from 'rxjs';
 import { AgGridAngular } from 'ag-grid-angular';
-import { ColumnMovedEvent, GridReadyEvent, RowSelectionOptions, SelectionChangedEvent } from 'ag-grid-community';
+import { ColumnMovedEvent, GetRowIdParams, GridReadyEvent, RowSelectionOptions, SelectionChangedEvent } from 'ag-grid-community';
 import { ConfigService } from '../core/config.service';
 import { StockItem } from '../core/models';
 import { gridTheme } from '../core/theme';
@@ -36,6 +36,8 @@ import { loadColumnOrder, saveColumnOrder } from './column-order';
       [rowData]="rows()"
       [columnDefs]="columnDefs()"
       [rowSelection]="rowSelection"
+      [getRowId]="getRowId"
+      [maintainColumnOrder]="true"
       [quickFilterText]="filter()"
       (gridReady)="onGridReady($event)"
       (columnMoved)="onColumnMoved($event)"
@@ -53,6 +55,9 @@ export class StockPage {
   protected readonly selected = signal<StockItem[]>([]);
   protected readonly filter = signal('');
   protected readonly columnDefs = signal(stockColumns(null));
+  // FIX (ticket 2): give each row a stable id, so a new list from the server updates rows instead of replacing them
+  protected readonly getRowId = (params: GetRowIdParams<StockItem>) => params.data.id;
+  // FIX (ticket 6): [maintainColumnOrder] keeps the saved order when the config replaces the column definitions
   protected readonly rowSelection: RowSelectionOptions = {
     mode: 'multiRow',
     checkboxes: (p) => (p.data?.inStock ?? 0) > 0,

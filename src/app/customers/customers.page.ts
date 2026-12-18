@@ -33,6 +33,7 @@ import { CustomersService } from './customers.service';
 
     <app-data-grid
       url="/api/customers"
+      [params]="listParams()"
       [columns]="columns()"
       [height]="420"
       [version]="customers.version()"
@@ -53,6 +54,11 @@ export class CustomersPage {
 
   protected readonly query = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('q') ?? '')), { initialValue: '' });
   protected readonly open = signal<Customer | null>(null);
+  // FIX (ticket 4): only the customer list is filtered by the search
+  protected readonly listParams = computed((): Record<string, string> => {
+    const q = this.query();
+    return q ? { q } : {};
+  });
   protected readonly columns = computed<ColDef<Customer>[]>(() => {
     const columns: ColDef<Customer>[] = [
       { field: 'name', headerName: 'Name', flex: 2 },

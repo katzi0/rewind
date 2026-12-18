@@ -24,8 +24,10 @@ import { Toast } from './shared/toast';
 
     <main class="page">
       <router-outlet />
-      <app-new-customer-modal />
     </main>
+
+    <!-- FIX (ticket 5): outside <main>. The page-in animation leaves a transform on <main>, so <main> is a stacking context and nothing inside it can go above the Rent out dialog. -->
+    <app-new-customer-modal />
 
     <app-rent-out-dialog />
     <app-toast />

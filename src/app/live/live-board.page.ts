@@ -29,7 +29,7 @@ import { TONIGHT_CHART, TOP_SELLERS_CHART } from './charts';
           <div class="stat"><span class="stat-label">Tapes out now</span><span class="stat-value">{{ feed()?.tapesOut ?? '…' }}</span></div>
         </div>
         @if (total() !== null) {
-          <ag-charts class="chart" [options]="chartOptions" />
+          <ag-charts class="chart" [options]="chartOptions()" />
         }
       </div>
 
@@ -58,7 +58,8 @@ export class LiveBoardPage {
 
   protected readonly feed = signal<LiveFeed | null>(null);
   protected readonly total = signal<number | null>(null);
-  protected readonly chartOptions: AgCartesianChartOptions = { ...TONIGHT_CHART, data: [] };
+  // FIX (ticket 3): a new options object on every load, so the chart sees the change
+  protected readonly chartOptions = signal<AgCartesianChartOptions>({ ...TONIGHT_CHART, data: [] });
   protected readonly topOptions = signal<AgCartesianChartOptions | null>(null);
 
   constructor() {
@@ -66,6 +67,7 @@ export class LiveBoardPage {
       .pipe(
         startWith(0),
         switchMap(() => this.http.get<LiveFeed>('/api/live/rentals')),
+        takeUntilDestroyed(), // FIX (ticket 1): stop polling when the page is left
       )
       .subscribe((feed) => this.feed.set(feed));
 
@@ -79,10 +81,11 @@ export class LiveBoardPage {
         takeUntilDestroyed(),
       )
       .subscribe((res) => {
-        const rows = res.albums.map((album, i) => ({
-          album: `${album.artist} – ${album.title}`,
-          sold: res.sales[i].sold,
-        }));
+        // FIX (ticket 7): join the two lists by id, not by position (they are sorted differently)
+        const soldById = new Map(res.sales.map((s) => [s.stockId, s.sold]));
+        const rows = res.albums
+          .map((album) => ({ album: `${album.artist} – ${album.title}`, sold: soldById.get(album.id) ?? 0 }))
+          .sort((a, b) => b.sold - a.sold);
         this.topOptions.set({ ...TOP_SELLERS_CHART, data: rows });
       });
   }
@@ -93,7 +96,7 @@ export class LiveBoardPage {
 
   private loadTonight(): void {
     this.http.get<TonightStats>('/api/stats/tonight').subscribe((stats) => {
-      this.chartOptions.data = stats.hours;
+      this.chartOptions.update((options) => ({ ...options, data: stats.hours })); // FIX (ticket 3)
       this.total.set(stats.total);
     });
   }
