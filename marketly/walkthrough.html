@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketly debug walkthrough</title>
+<meta name="claude:search" content="An interviewer's walkthrough of a five-bug debugging exercise in a small Angular and React store. For each bug it shows the debugging steps, mock Chrome DevTools Network and Sources panels with the clue highlighted, the code before and after the fix as a diff, and what to listen for from a candidate. Looks like an engineering datasheet with DevTools-style panels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#e8ecf7);--mut:light-dark(#5a6275,#9aa3bb);--pale:light-dark(#eef2ff,#131a30);--line:light-dark(#d6dbe8,#283052);--cob:light-dark(#1240e0,#5a7dff);--red:light-dark(#d4210f,#ff6f61);--redbg:light-dark(#fde9e6,#3a1714);--grn:light-dark(#0f7b45,#4fd18b);--grnbg:light-dark(#e3f5ea,#10301f);--ylw:light-dark(#fff4c2,#3a3210);--panel:light-dark(#ffffff,#0f1426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.08;margin:0}
+pre,.scroll{overflow-x:auto}code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}code{overflow-wrap:anywhere;font-size:.9em}html{scroll-padding-top:72px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-fw="ng">
+
+<style>
+.top{background:var(--cob);color:#fff}
+.top h1{font-size:clamp(32px,5vw,50px);max-width:18ch}
+.top p{max-width:70ch;margin:14px 0 0;font-size:17px;color:#e6ebff}
+.top a{color:#fff}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:14px;padding:8px max(4vw,16px);flex-wrap:wrap}
+.fw{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fw button{font:600 15px Inter,sans-serif;padding:0 16px;min-height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
+.fw button[aria-pressed=true]{background:var(--cob);color:#fff}
+.fw button:focus-visible,.copy:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.nav{display:flex;gap:6px 16px;font-size:14px;flex:1}
+.nav a{color:var(--ink);text-decoration:none;white-space:nowrap;padding:10px 0}
+.nav a:hover{color:var(--cob)}
+</style>
+<header class="top band">
+  <div class="wrap">
+    <h1>Marketly debug walkthrough</h1>
+    <p>Every ticket follows the same path: reproduce it, let the <b>Network tab</b> tell you <i>where</i> the bug is (API or app), let the <b>debugger</b> tell you <i>why</i>, make the smallest fix, then check the Network tab again. Below, each ticket shows that path with mock DevTools panels, the code before and after, and what to listen for.</p>
+    <div class="links">
+      <a href="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug">Angular candidate (fork)</a>
+      <a href="https://stackblitz.com/github/katzi0/logout-question/tree/debug-solution">Angular solution</a>
+      <a href="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug-react">React candidate (fork)</a>
+      <a href="https://stackblitz.com/github/katzi0/logout-question/tree/debug-react-solution">React solution</a>
+    </div>
+  </div>
+</header>
+<nav class="bar" aria-label="Sections">
+  <div class="wrap">
+    <div class="fw" role="group" aria-label="Framework">
+      <button id="fw-ng" type="button" aria-pressed="true" data-fw="ng">Angular</button>
+      <button id="fw-re" type="button" aria-pressed="false" data-fw="re">React</button>
+    </div>
+    <div class="nav scroll">
+      <a href="#map">Map</a><a href="#t1">1 Race</a><a href="#t2">2 Double POST</a><a href="#t3">3 Content-Type</a><a href="#t4">4 Missing token</a><a href="#t5">5 Form reload</a><a href="#tools">DevTools used</a>
+    </div>
+  </div>
+</nav>
+
+<style>
+body[data-fw=ng] .re,body[data-fw=re] .ng{display:none!important}
+.map{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);text-decoration:none;color:var(--ink)}
+.mrow:hover{border-color:var(--cob)}
+.mrow>*{padding:12px 14px;font-size:14.5px}
+.mrow .n{background:var(--cob);color:#fff;font:700 22px 'Space Grotesk',sans-serif;display:grid;place-items:center;padding:0}
+.mrow .k{display:block;font-size:12.5px;color:var(--mut);margin-bottom:2px}
+.mrow .net{background:var(--pale)}
+.mrow .cause{font-weight:600}
+.mhead{display:grid;grid-template-columns:44px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);font-size:13px;color:var(--mut);padding:0 0 2px}
+.mhead span{padding:0 14px}
+@media(max-width:820px){.mrow,.mhead{grid-template-columns:44px minmax(0,1fr)}.mrow>*:not(.n){grid-column:2}.mrow .n{grid-row:span 4}.mhead{display:none}}
+.wire{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:28px;align-items:stretch}
+.box{border:2px solid var(--ink);border-radius:12px;padding:14px;background:var(--panel);position:relative}
+.box h3{font-size:18px;margin-bottom:6px}
+.box p{margin:0;font-size:14px;color:var(--mut)}
+.arrow{display:grid;place-items:center;font-size:13px;color:var(--mut);text-align:center;padding:0 8px}
+.wire{grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr) 110px minmax(0,1fr)}
+.arrow b{display:block;font-size:22px;color:var(--cob)}
+@media(max-width:820px){.wire{grid-template-columns:minmax(0,1fr)}.arrow{padding:6px}.arrow b{transform:rotate(90deg)}}
+.loop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:28px;counter-reset:s}
+.loop div{background:var(--pale);border-radius:10px;padding:12px;font-size:14px}
+.loop b{display:block;font:600 16px 'Space Grotesk',sans-serif;color:var(--cob)}
+@media(max-width:820px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+h2.sec{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}
+.lede{color:var(--mut);margin:0 0 20px;max-width:75ch}
+</style>
+<section class="band" id="map">
+  <div class="wrap">
+    <h2 class="sec">The five tickets at a glance</h2>
+    <p class="lede">The README shows only the first column. The rest is what the candidate should find. Click a row to jump to it.</p>
+    <div class="mhead"><span></span><span>Ticket (what the user says)</span><span>Network tab says</span><span>Debugger shows</span><span>Root cause</span></div>
+    <div class="map">
+      <a class="mrow" href="#t1"><span class="n">1</span><span><span class="k">Bug A</span>"Typed <code>lamp</code>, got headphones and power banks"</span><span class="net"><span class="k">Network</span><code>q=l</code> finishes last; its response says <code>"query": "l"</code></span><span><span class="k">Debugger</span>Response callback runs 4 times; last one is for <code>l</code></span><span class="cause"><span class="k">Cause</span>Race: nothing cancels or ignores old responses</span></a>
+      <a class="mrow" href="#t2"><span class="n">2</span><span><span class="k">Bug B</span>"One click, cart jumps to 2"</span><span class="net"><span class="k">Network</span>Two identical <code>POST /cart/items</code> per click</span><span><span class="k">Debugger</span><span class="ng">Handler runs once, but each <code>subscribe</code> sends a request</span><span class="re">Handler runs twice per click: two listeners</span></span><span class="cause"><span class="k">Cause</span><span class="ng">Cold observable subscribed twice</span><span class="re">Effect adds a listener with no cleanup (StrictMode runs it twice)</span></span></a>
+      <a class="mrow" href="#t3"><span class="n">3</span><span><span class="k">Bug #2</span>"Address always says check the fields"</span><span class="net"><span class="k">Network</span>400, payload looks right, <code>Content-Type: text/plain</code></span><span><span class="k">Debugger</span>The address object is fine before sending</span><span class="cause"><span class="k">Cause</span>JSON body sent as text, so the API can't read it</span></a>
+      <a class="mrow" href="#t4"><span class="n">4</span><span><span class="k">Bug #3</span>"Every product says No reviews yet"</span><span class="net"><span class="k">Network</span>401, and no <code>Authorization</code> header on this one request</span><span><span class="k">Debugger</span><span class="ng">Interceptor</span><span class="re"><code>apiFetch</code></span> skips the token: URL is absolute</span><span class="cause"><span class="k">Cause</span><code>startsWith('/api/')</code> fails for a full URL; the catch hides the 401</span></a>
+      <a class="mrow" href="#t5"><span class="n">5</span><span><span class="k">Bug #8</span>"Newsletter flickers, email in the address bar"</span><span class="net"><span class="k">Network</span>Log wiped. With Preserve log: POST <code>(canceled)</code> + <code>GET /?email=…</code></span><span><span class="k">Debugger</span>Submit handler runs; <code>defaultPrevented</code> is false</span><span class="cause"><span class="k">Cause</span>No <code>preventDefault()</code>: the browser submits the form and reloads</span></a>
+    </div>
+
+    <div class="wire" aria-label="How the app is wired">
+      <div class="box"><h3>Browser: Marketly app</h3><p><span class="ng">Angular 21, <code>HttpClient</code> + <code>authInterceptor</code></span><span class="re">React 19 + StrictMode, <code>fetch</code> wrapped in <code>apiFetch</code></span>. Every <code>/api</code> call should carry <code>Authorization: Bearer mk_demo_alice_7f3a9c</code>.</p></div>
+      <div class="arrow"><span><b>→</b>/api/*</span></div>
+      <div class="box"><h3>Dev server proxy</h3><p><span class="ng">ng serve, port 4200</span><span class="re">Vite, port 5173</span>. Same origin as the app, forwards <code>/api</code> to port 3000.</p></div>
+      <div class="arrow"><span><b>→</b>localhost:3000</span></div>
+      <div class="box"><h3>Express mock API</h3><p>Checks the token (401), parses JSON bodies only, fixed delays. Search: 1 char 2.4 s … 4 chars 0.6 s. Behaves as <code>server/API.md</code> says.</p></div>
+    </div>
+
+    <div class="loop" aria-label="The debugging loop">
+      <div><b>Reproduce</b>See the symptom yourself, the same way twice.</div>
+      <div><b>Network</b>Status, payload, headers, order. Is the API right?</div>
+      <div><b>Locate</b>Initiator column, or search the code for the URL.</div>
+      <div><b>Debugger</b>Breakpoint, Scope, Call stack, step over.</div>
+      <div><b>Explain</b>Say the root cause out loud before editing.</div>
+      <div><b>Fix + verify</b>Smallest fix, then repeat step 1 and 2.</div>
+    </div>
+  </div>
+</section>
+
+<style>
+.t{border-top:6px solid var(--cob)}
+.t:nth-of-type(even){background:var(--pale)}
+.thead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:8px}
+.thead .num{font:700 clamp(40px,6vw,64px)/1 'Space Grotesk',sans-serif;color:var(--cob)}
+.thead h2{font-size:clamp(26px,3.4vw,38px);flex:1 1 320px}
+.quote{font-size:19px;margin:6px 0 14px;max-width:70ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--panel)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 26px;padding:0;list-style:none;counter-reset:st}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;font-size:14.5px;counter-increment:st}
+.steps li::before{content:counter(st);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--cob);color:#fff;font:700 14px 'Space Grotesk',sans-serif;margin-right:8px}
+.steps b{font-family:'Space Grotesk',sans-serif;font-size:16px}
+.steps p{margin:6px 0 0}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+h3.sub{font-size:20px;margin:26px 0 10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:13.5px;color:var(--mut);margin:6px 2px 0}
+</style>
+
+<style>
+.dt{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;font-size:13px}
+.dtbar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--mut);font-size:13px}
+.dtbar .on{color:var(--ink);font-weight:600;border-bottom:2px solid var(--cob);padding-bottom:3px}
+.dtbar .flt{margin-left:auto;font-family:'JetBrains Mono',monospace;border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+.dtbar .chk{display:inline-flex;align-items:center;gap:4px}
+.dtbar .chk i{width:13px;height:13px;border:1.5px solid var(--mut);border-radius:3px;display:inline-block}
+.dtbar .chk.ok i{background:var(--cob);border-color:var(--cob)}
+table.net{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:12.5px;min-width:520px}
+.net th{text-align:left;font-weight:600;color:var(--mut);padding:5px 8px;border-bottom:1px solid var(--line);font-family:Inter,sans-serif;font-size:12.5px}
+.net td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.net tr.clue td{background:var(--redbg)}
+.net tr.ok td{background:var(--grnbg)}
+.net .st-bad{color:var(--red);font-weight:600}
+.net .st-cx{color:var(--mut);font-style:italic}
+.wf{position:relative;height:12px;min-width:140px;background:linear-gradient(90deg,transparent calc(25% - 1px),var(--line) 25%,transparent calc(25% + 1px),transparent calc(50% - 1px),var(--line) 50%,transparent calc(50% + 1px),transparent calc(75% - 1px),var(--line) 75%,transparent calc(75% + 1px))}
+.wf i{position:absolute;top:2px;height:8px;border-radius:2px;background:var(--cob)}
+.clue .wf i{background:var(--red)}
+.wf i.cx{background:repeating-linear-gradient(45deg,var(--mut) 0 3px,transparent 3px 6px)}
+.note{padding:8px 10px;font-size:13px;border-top:1px solid var(--line);color:var(--ink)}
+.note b{color:var(--red)}
+.note.g b{color:var(--grn)}
+.hdrs{padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.hdrs h4{font:600 13px Inter,sans-serif;margin:6px 0 4px;color:var(--mut)}
+.hdrs div{padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+.hdrs div b{font-weight:600}
+.hdrs .bad{background:var(--redbg)}
+.hdrs .bad b{color:var(--red)}
+.hdrs .good{background:var(--grnbg)}
+.hdrs .good b{color:var(--grn)}
+.hdrs .miss{color:var(--red);font-style:italic}
+</style>
+
+<style>
+.dbg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);font-size:12.5px}
+@media(max-width:700px){.dbg{grid-template-columns:minmax(0,1fr)}}
+.dbg .file{grid-column:1/-1;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--mut);font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+.dbg .file b{color:var(--ink)}
+.dbg .file .p{margin-left:auto;background:var(--ylw);color:var(--ink);padding:0 8px;border-radius:4px;font-weight:600}
+.dbg pre{margin:0;padding:6px 0;font-size:12.5px;line-height:1.6}
+.dbg pre span{display:block;padding-right:10px;white-space:pre}
+.dbg pre span i{display:inline-block;width:3.2em;text-align:right;padding-right:.9em;color:var(--mut);font-style:normal}
+.dbg pre .bp i{background:var(--cob);color:#fff;border-radius:0 4px 4px 0}
+.dbg pre .hit{background:var(--ylw)}
+.dbg .side{border-left:1px solid var(--line);padding:6px 10px}
+@media(max-width:700px){.dbg .side{border-left:0;border-top:1px solid var(--line)}}
+.dbg h5{font:600 12.5px Inter,sans-serif;color:var(--mut);margin:6px 0 3px}
+.dbg dl{margin:0;font-family:'JetBrains Mono',monospace;display:grid;grid-template-columns:minmax(0,max-content) minmax(5em,1fr);gap:1px 8px}
+.dbg dt{color:light-dark(#8a3ab9,#d29bff);overflow-wrap:anywhere}
+.dbg dd{margin:0;overflow-wrap:anywhere}
+.dbg dd.bad{color:var(--red);font-weight:600}
+.dbg ol{margin:0;padding-left:18px;font-family:'JetBrains Mono',monospace}
+.dbg ol li:first-child{font-weight:600}
+</style>
+
+<style>
+.code{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);margin-bottom:12px}
+.cbar{display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--line);font:600 13px 'JetBrains Mono',monospace}
+.cbar span{flex:1;overflow-wrap:anywhere}
+.copy{font:600 13px Inter,sans-serif;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.code pre{margin:0;padding:8px 0;font-size:12.8px;line-height:1.55}
+.code pre span{display:block;white-space:pre;padding:0 14px 0 0}
+.code pre span::before{display:inline-block;width:2em;text-align:center;color:var(--mut);content:" "}
+.code pre .d{background:var(--redbg);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--red) 50%,transparent)}
+.code pre .d::before{content:"−";color:var(--red)}
+.code pre .a{background:var(--grnbg)}
+.code pre .a::before{content:"+";color:var(--grn);font-weight:700}
+.code pre .m{color:var(--mut)}
+.after{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.after{grid-template-columns:minmax(0,1fr)}}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:900px){.notes{grid-template-columns:minmax(0,1fr)}}
+.notes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.notes h4{font:600 16px 'Space Grotesk',sans-serif;margin:0 0 6px}
+.notes ul{margin:0;padding-left:18px;font-size:14.5px}
+.notes li{margin:3px 0}
+.notes .w h4{color:var(--red)}
+.notes .s h4{color:var(--grn)}
+</style>
+
+<!-- ============ TICKET 1 ============ -->
+<section class="band t" id="t1">
+  <div class="wrap">
+    <div class="thead"><span class="num">1</span><h2>Search shows the wrong results: a race between responses</h2></div>
+    <p class="quote">"I typed <code>lamp</code> in the search box and got headphones and power banks."</p>
+    <div class="chips"><span class="chip">Bug A</span><span class="chip">Must for a 2</span><span class="chip">Network: waterfall, response body</span><span class="chip">Debugger: breakpoint in the response callback</span></div>
+
+    <ol class="steps">
+      <li><b>Reproduce</b><p>Type <code>lamp</code> at normal speed. The heading says "Results for “lamp”" but all 12 products show. Paste it instead and it works: a hint that timing matters.</p></li>
+      <li><b>Network: is the API wrong?</b><p>Filter by <code>products</code>. One request per keystroke. In the waterfall, <code>q=l</code> started first and <b>finished last</b>. Its Response says <code>"query": "l"</code>. The API answered every question correctly.</p></li>
+      <li><b>Conclusion so far</b><p>The app showed the answer to an <i>old</i> question. Frontend bug, about order, not data.</p></li>
+      <li><b>Locate</b><p>Initiator of any <code>products</code> request → <span class="ng"><code>search.service.ts</code></span><span class="re"><code>CatalogPage.tsx</code> (the effect)</span>.</p></li>
+      <li><b>Debugger</b><p>Breakpoint on the line that saves the results. Type <code>lamp</code> again: it pauses 4 times. On the last pause the response is for <code>l</code> while the input says <code>lamp</code>.</p></li>
+      <li><b>Root cause → fix</b><p>Each keystroke starts its own request and whichever finishes last wins. Fix: cancel the previous request when a new query arrives (<span class="ng"><code>switchMap</code></span><span class="re"><code>AbortController</code> in the effect cleanup</span>).</p></li>
+    </ol>
+
+    <div class="two">
+      <div>
+        <div class="dt">
+          <div class="dtbar"><span class="on">Network</span><span>Fetch/XHR</span><span class="flt">products</span></div>
+          <div class="scroll"><table class="net">
+            <thead><tr><th>Name</th><th>Status</th><th>Time</th><th>Waterfall (0 → 2.8 s)</th></tr></thead>
+            <tbody>
+              <tr class="clue"><td>products?q=l</td><td>200</td><td>2.55 s</td><td><div class="wf"><i style="left:0;width:91%"></i></div></td></tr>
+              <tr><td>products?q=la</td><td>200</td><td>1.95 s</td><td><div class="wf"><i style="left:7%;width:70%"></i></div></td></tr>
+              <tr><td>products?q=lam</td><td>200</td><td>1.35 s</td><td><div class="wf"><i style="left:14%;width:48%"></i></div></td></tr>
+              <tr><td>products?q=lamp</td><td>200</td><td>0.75 s</td><td><div class="wf"><i style="left:21%;width:27%"></i></div></td></tr>
+            </tbody>
+          </table></div>
+          <div class="note"><b>Clue:</b> sent first, finished last. Response of <code>q=l</code>: <code>{"query":"l","products":[…12 items]}</code>. Finish order: lamp → lam → la → l, so <code>l</code> overwrites everything.</div>
+        </div>
+        <p class="cap">Typing at about 200 ms a key. The server is slower for short queries, so the bug shows every time.</p>
+      </div>
+      <div>
+        <div class="dbg ng">
+          <div class="file"><b>search.service.ts</b><span class="p">Paused on breakpoint (4th time)</span></div>
+          <pre><span><i>18</i>    this.http</span><span><i>19</i>      .get&lt;…&gt;('/api/products', { params: { q: query } })</span><span><i>20</i>      .subscribe((response) =&gt; {</span><span class="bp hit"><i>21</i>        this.results.set(response.products);</span><span><i>22</i>        this.loading.set(false);</span><span><i>23</i>      });</span></pre>
+          <div class="side">
+            <h5>Scope › Local</h5><dl><dt>response.query</dt><dd class="bad">"l"</dd><dt>response.products</dt><dd>Array(12)</dd></dl>
+            <h5>Watch</h5><dl><dt>this.query()</dt><dd>"lamp"</dd></dl>
+            <h5>Call stack</h5><ol><li>(anonymous) search.service.ts:21</li><li>onLoad (http)</li></ol>
+          </div>
+        </div>
+        <div class="dbg re">
+          <div class="file"><b>CatalogPage.tsx</b><span class="p">Paused on breakpoint (4th time)</span></div>
+          <pre><span><i>10</i>  useEffect(() =&gt; {</span><span><i>11</i>    setLoading(true);</span><span><i>12</i>    searchProducts(query).then((results) =&gt; {</span><span class="bp hit"><i>13</i>      setProducts(results);</span><span><i>14</i>      setLoading(false);</span><span><i>15</i>    });</span><span><i>16</i>  }, [query]);</span></pre>
+          <div class="side">
+            <h5>Scope › Closure</h5><dl><dt>query</dt><dd class="bad">"l"</dd></dl>
+            <h5>Scope › Local</h5><dl><dt>results</dt><dd>Array(12)</dd></dl>
+            <h5>Watch</h5><dl><dt>document.querySelector('.search input').value</dt><dd>"lamp"</dd></dl>
+          </div>
+        </div>
+        <p class="cap">Senior move: a <b>conditional breakpoint</b> that stops only on the stale response: <span class="ng"><code>response.query !== this.query()</code></span><span class="re"><code>query !== document.querySelector('.search input').value</code></span>.</p>
+      </div>
+    </div>
+
+    <h3 class="sub">The fix</h3>
+    <div class="code ng"><div class="cbar"><span>src/app/catalog/search.service.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span class="a">import { takeUntilDestroyed } from '@angular/core/rxjs-interop';</span><span class="a">import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';</span><span class="m">…</span><span>export class SearchService {</span><span>  private readonly http = inject(HttpClient);</span><span class="a">  private readonly queries = new Subject&lt;string&gt;();</span><span></span><span>  readonly query = signal('');</span><span>  readonly results = signal&lt;Product[]&gt;([]);</span><span>  readonly loading = signal(false);</span><span></span><span class="d">  search(query: string): void {</span><span class="d">    this.query.set(query);</span><span class="d">    this.loading.set(true);</span><span class="d">    this.http</span><span class="d">      .get&lt;{ query: string; products: Product[] }&gt;('/api/products', { params: { q: query } })</span><span class="d">      .subscribe((response) =&gt; {</span><span class="d">        this.results.set(response.products);</span><span class="d">        this.loading.set(false);</span><span class="d">      });</span><span class="d">  }</span><span class="a">  constructor() {</span><span class="a">    this.queries</span><span class="a">      .pipe(</span><span class="a">        tap((query) =&gt; {</span><span class="a">          this.query.set(query);</span><span class="a">          this.loading.set(true);</span><span class="a">        }),</span><span class="a">        // a new query unsubscribes from the old request, which aborts it</span><span class="a">        switchMap((query) =&gt;</span><span class="a">          this.http.get&lt;{ query: string; products: Product[] }&gt;('/api/products', { params: { q: query } }).pipe(</span><span class="a">            map((response) =&gt; response.products),</span><span class="a">            catchError(() =&gt; of([] as Product[])), // keep the stream alive after an error</span><span class="a">          ),</span><span class="a">        ),</span><span class="a">        takeUntilDestroyed(),</span><span class="a">      )</span><span class="a">      .subscribe((products) =&gt; {</span><span class="a">        this.results.set(products);</span><span class="a">        this.loading.set(false);</span><span class="a">      });</span><span class="a">  }</span><span class="a"></span><span class="a">  search(query: string): void {</span><span class="a">    this.queries.next(query);</span><span class="a">  }</span><span>}</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/catalog/CatalogPage.tsx</span><button class="copy" type="button">Copy fixed code</button></div><pre><span>  useEffect(() =&gt; {</span><span class="a">    const controller = new AbortController();</span><span>    setLoading(true);</span><span class="d">    searchProducts(query).then((results) =&gt; {</span><span class="d">      setProducts(results);</span><span class="d">      setLoading(false);</span><span class="d">    });</span><span class="a">    searchProducts(query, controller.signal)</span><span class="a">      .then((results) =&gt; {</span><span class="a">        setProducts(results);</span><span class="a">        setLoading(false);</span><span class="a">      })</span><span class="a">      .catch((error: unknown) =&gt; {</span><span class="a">        if (error instanceof DOMException &amp;&amp; error.name === 'AbortError') return; // we cancelled it</span><span class="a">        setProducts([]);</span><span class="a">        setLoading(false);</span><span class="a">      });</span><span class="a">    // runs before the next effect (query changed) and on unmount</span><span class="a">    return () =&gt; controller.abort();</span><span>  }, [query]);</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/catalog/search-api.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span class="d">export async function searchProducts(query: string): Promise&lt;Product[]&gt; {</span><span class="d">  const response = await apiJson&lt;…&gt;(`/api/products?q=${encodeURIComponent(query)}`);</span><span class="a">export async function searchProducts(query: string, signal?: AbortSignal): Promise&lt;Product[]&gt; {</span><span class="a">  const response = await apiJson&lt;…&gt;(`/api/products?q=${encodeURIComponent(query)}`, { signal });</span><span>  return response.products;</span><span>}</span></pre></div>
+
+    <div class="after">
+      <div class="dt">
+        <div class="dtbar"><span class="on">Network after the fix</span><span class="flt">products</span></div>
+        <div class="scroll"><table class="net">
+          <thead><tr><th>Name</th><th>Status</th><th>Time</th><th>Waterfall</th></tr></thead>
+          <tbody>
+            <tr><td>products?q=l</td><td class="st-cx">(canceled)</td><td>0.20 s</td><td><div class="wf"><i class="cx" style="left:0;width:7%"></i></div></td></tr>
+            <tr><td>products?q=la</td><td class="st-cx">(canceled)</td><td>0.20 s</td><td><div class="wf"><i class="cx" style="left:7%;width:7%"></i></div></td></tr>
+            <tr><td>products?q=lam</td><td class="st-cx">(canceled)</td><td>0.20 s</td><td><div class="wf"><i class="cx" style="left:14%;width:7%"></i></div></td></tr>
+            <tr class="ok"><td>products?q=lamp</td><td>200</td><td>0.75 s</td><td><div class="wf"><i style="left:21%;width:27%"></i></div></td></tr>
+          </tbody>
+        </table></div>
+        <div class="note g"><b>Verified:</b> only the last query completes. 2 results: Desk Lamp, Floor Lamp.</div>
+      </div>
+      <div class="notes" style="margin-top:0;grid-template-columns:minmax(0,1fr)">
+        <div><h4>Why cancel beats debounce</h4><ul><li>Debounce only sends fewer requests. Pause about 400 ms between keys and two requests still overlap.</li><li>Cancelling (or ignoring) stale responses makes the <b>last query</b> win, whatever the timing.</li><li>Best answer: both. Debounce to save load, cancel for correctness.</li></ul></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="s"><h4>A 2 sounds like</h4><ul><li>"The API is right, the order is wrong."</li><li>Points at <code>q=l</code> finishing last in the waterfall.</li><li>Fix that cancels or ignores old responses.</li></ul></div>
+      <div><h4>A 3 adds</h4><ul><li>Conditional breakpoint, or Network throttling to make it worse.</li><li><span class="ng">Explains <code>switchMap</code> vs <code>mergeMap</code> vs <code>concatMap</code>.</span><span class="re">Explains effect cleanup timing, or the <code>ignore</code> flag pattern.</span></li><li>Mentions the server still does the work (cancel saves the client, not the server).</li></ul></div>
+      <div class="w"><h4>Wrong fixes</h4><ul><li>Debounce only.</li><li class="ng"><code>concatMap</code>: right result, but waits for every old request (2.4 s for <code>l</code>).</li><li class="ng"><code>mergeMap</code>: same as before.</li><li class="re">Removing <code>[query]</code> from the deps, or a module-level "latest" variable with no explanation.</li><li>Sorting responses by time.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TICKET 2 ============ -->
+<section class="band t" id="t2">
+  <div class="wrap">
+    <div class="thead"><span class="num">2</span><h2><span class="ng">One click, two POSTs: a cold observable subscribed twice</span><span class="re">One click, two POSTs: a listener added twice</span></h2></div>
+    <p class="quote">"I clicked Add to cart once and the cart counter jumped to 2."</p>
+    <div class="chips"><span class="chip">Bug B</span><span class="chip">Must for a 2</span><span class="chip">Network: Initiator column</span><span class="chip">Debugger: <span class="ng">step over</span><span class="re">hit count, getEventListeners</span></span></div>
+
+    <ol class="steps">
+      <li><b>Reproduce</b><p>Interviewer tools → Reset demo data. Click Add to cart on one product. Badge shows 2, and the server cart (interviewer tools) also has 2.</p></li>
+      <li><b>Network: is the API wrong?</b><p>Two <code>POST /api/cart/items</code>, same payload <code>{"productId":"p-101"}</code>, both 201. Responses say <code>count: 1</code> then <code>count: 2</code>. The API did what it was asked twice.</p></li>
+      <li><b>Locate: Initiator</b><p>Hover the Initiator of each POST. <span class="ng">Two different lines: <code>catalog.page.ts:41</code> and <code>:43</code>.</span><span class="re">Both the same: <code>client.ts:11</code>. Hover it: the stack goes through <code>onAdd</code> in <code>cart.tsx</code>, called from <code>dispatchEvent</code>.</span></p></li>
+      <li><b>Debugger</b><p class="ng">Breakpoint at the top of <code>addToCart</code>: hit <b>once</b>. Step over (F10) each line with the Network tab open: a POST appears after line 41 and another after line 43.</p><p class="re">Breakpoint in <code>onAdd</code>: hit <b>twice</b> for one click, with the same call stack. Console: <code>getEventListeners(window)['cart:add']</code> → 2 listeners.</p></li>
+      <li><b>Root cause</b><p class="ng"><code>HttpClient</code> returns a <b>cold</b> observable: nothing is sent until you subscribe, and <b>every</b> subscribe sends the request again. Two subscribes, two POSTs.</p><p class="re">The effect adds a listener but returns no cleanup. StrictMode (dev) runs mount → cleanup → mount, so the effect ran twice and two listeners stayed.</p></li>
+      <li><b>Fix + verify</b><p class="ng">Subscribe once and do both things inside it (or <code>share()</code>). One POST, badge 1.</p><p class="re">Return <code>() =&gt; removeEventListener(…)</code> from the effect. One POST, badge 1.</p></li>
+    </ol>
+
+    <div class="two">
+      <div class="dt">
+        <div class="dtbar"><span class="on">Network</span><span class="flt">cart</span></div>
+        <div class="scroll"><table class="net">
+          <thead><tr><th>Name</th><th>Method</th><th>Status</th><th>Initiator</th><th>Response</th></tr></thead>
+          <tbody>
+            <tr class="clue"><td>items</td><td>POST</td><td>201</td><td><span class="ng">catalog.page.ts:41</span><span class="re">client.ts:11</span></td><td>count: 1</td></tr>
+            <tr class="clue"><td>items</td><td>POST</td><td>201</td><td><span class="ng">catalog.page.ts:43</span><span class="re">client.ts:11</span></td><td>count: 2</td></tr>
+          </tbody>
+        </table></div>
+        <div class="note"><b>Clue:</b> <span class="ng">two different initiator lines from one function, both <code>subscribe</code> calls.</span><span class="re">same initiator twice; hovering shows both went through <code>onAdd</code>. One click ran it twice.</span></div>
+      </div>
+      <div>
+        <div class="dbg ng">
+          <div class="file"><b>catalog.page.ts</b><span class="p">Paused, hit 1 time</span></div>
+          <pre><span><i>38</i>  protected addToCart(product: Product): void {</span><span class="bp hit"><i>39</i>    const request$ = this.cart.add(product.id);</span><span><i>40</i></span><span><i>41</i>    request$.subscribe(() =&gt; this.toast.show(…));   ← POST #1</span><span><i>42</i></span><span><i>43</i>    request$.subscribe((cart) =&gt; this.cart.count.set(…)); ← POST #2</span><span><i>44</i>  }</span></pre>
+          <div class="side">
+            <h5>Scope › Local</h5><dl><dt>product.id</dt><dd>"p-101"</dd><dt>request$</dt><dd>Observable (nothing sent yet)</dd></dl>
+            <h5>Call stack</h5><ol><li>addToCart catalog.page.ts:39</li><li>ProductCard_Template (click)</li></ol>
+          </div>
+        </div>
+        <div class="dbg re">
+          <div class="file"><b>cart.tsx</b><span class="p">Paused, hit 2 of 2</span></div>
+          <pre><span><i>25</i>  useEffect(() =&gt; {</span><span><i>26</i>    function onAdd(event: Event) {</span><span class="bp hit"><i>27</i>      const { productId, title } = (event as CustomEvent).detail;</span><span><i>29</i>      apiJson&lt;Cart&gt;('/api/cart/items', { method: 'POST', … })</span><span><i>  </i>      …</span><span><i>37</i>    }</span><span><i>39</i>    window.addEventListener('cart:add', onAdd);</span><span><i>40</i>  }, [toast]);          ← no cleanup returned</span></pre>
+          <div class="side">
+            <h5>Call stack (same both times)</h5><ol><li>onAdd cart.tsx:27</li><li>requestAddToCart cart.tsx:12</li><li>onClick ProductCard.tsx:31</li></ol>
+            <h5>Console</h5><dl><dt>&gt;</dt><dd>getEventListeners(window)['cart:add']</dd><dt>&lt;</dt><dd class="bad">(2) [{…}, {…}]</dd></dl>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">The fix</h3>
+    <div class="code ng"><div class="cbar"><span>src/app/catalog/catalog.page.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span>  protected addToCart(product: Product): void {</span><span class="d">    const request$ = this.cart.add(product.id);</span><span class="d"></span><span class="d">    request$.subscribe(() =&gt; this.toast.show(`Added “${product.title}” to your cart`));</span><span class="d"></span><span class="d">    request$.subscribe((cart) =&gt; this.cart.count.set(cart.count));</span><span class="a">    // HttpClient observables are cold: every subscribe sends the request again.</span><span class="a">    this.cart.add(product.id).subscribe((cart) =&gt; {</span><span class="a">      this.cart.count.set(cart.count);</span><span class="a">      this.toast.show(`Added “${product.title}” to your cart`);</span><span class="a">    });</span><span>  }</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/cart/cart.tsx</span><button class="copy" type="button">Copy fixed code</button></div><pre><span>  useEffect(() =&gt; {</span><span>    function onAdd(event: Event) {</span><span class="m">      … unchanged …</span><span>    }</span><span></span><span>    window.addEventListener('cart:add', onAdd);</span><span class="a">    // Undo what the effect did. StrictMode runs mount → cleanup → mount in dev,</span><span class="a">    // so without this there are two listeners.</span><span class="a">    return () =&gt; window.removeEventListener('cart:add', onAdd);</span><span>  }, [toast]);</span></pre></div>
+
+    <div class="after">
+      <div class="dt">
+        <div class="dtbar"><span class="on">Network after the fix</span><span class="flt">cart</span></div>
+        <div class="scroll"><table class="net">
+          <thead><tr><th>Name</th><th>Method</th><th>Status</th><th>Response</th></tr></thead>
+          <tbody><tr class="ok"><td>items</td><td>POST</td><td>201</td><td>count: 1</td></tr></tbody>
+        </table></div>
+        <div class="note g"><b>Verified:</b> one click, one POST, badge 1, server cart 1.</div>
+      </div>
+      <div class="notes" style="margin-top:0;grid-template-columns:minmax(0,1fr)">
+        <div class="ng"><h4>The concept: cold vs hot</h4><ul><li>Cold: work starts per subscriber (<code>HttpClient</code>, <code>of</code>, <code>defer</code>).</li><li>Hot: shared work, subscribers just listen (<code>Subject</code>, DOM events).</li><li><code>share()</code> / <code>shareReplay(1)</code> turn one request into many listeners.</li></ul></div>
+        <div class="re"><h4>The concept: StrictMode is a test</h4><ul><li>In dev, React mounts, cleans up and mounts again to find effects that don't undo themselves.</li><li>Production mounts once, so the bug hides there, until a remount (route change, key change, <code>toast</code> changing) adds another listener.</li><li>Every <code>addEventListener</code> in an effect needs a matching remove in its cleanup.</li></ul></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="s"><h4>A 2 sounds like</h4><ul><li>"The server got two requests, so the app sent two."</li><li>Uses the Initiator column or a breakpoint to find where.</li><li class="ng">Knows subscribing to an HTTP observable sends the request.</li><li class="re">Adds the cleanup.</li></ul></div>
+      <div><h4>A 3 adds</h4><ul><li class="ng">Explains cold vs hot and offers <code>share()</code> as the alternative.</li><li class="re">Explains why it only happens in dev and why that is still a real bug.</li><li class="re">Suggests replacing the global event with context or a callback.</li><li>Notices the badge and the toast came from different responses.</li></ul></div>
+      <div class="w"><h4>Wrong fixes</h4><ul><li>Disabling the button while saving: one click still sends two.</li><li class="ng"><code>take(1)</code> on each subscribe: still two subscribes.</li><li class="re">Removing <code>&lt;StrictMode&gt;</code>: hides the symptom, keeps the bug.</li><li class="re">A module-level "already added" flag.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TICKET 3 ============ -->
+<section class="band t" id="t3">
+  <div class="wrap">
+    <div class="thead"><span class="num">3</span><h2>Address won't save: the body is JSON, but the header says text</h2></div>
+    <p class="quote">"Saving my delivery address always says 'Please check the fields', but every field is filled in."</p>
+    <div class="chips"><span class="chip">Bug #2</span><span class="chip">Network: Payload vs Request Headers</span><span class="chip">Compare with a request that works</span></div>
+
+    <ol class="steps">
+      <li><b>Reproduce</b><p>Fill street, city and ZIP, click Save address. Red message: "Couldn't save your address. Please check the fields and try again."</p></li>
+      <li><b>Network: status and body</b><p><code>PUT /api/address</code> → <b>400</b>, response <code>"street, city and zip are required"</code>. But <b>Payload</b> shows all three fields. The UI message points at the fields, which is a red herring.</p></li>
+      <li><b>Compare with a working request</b><p>Open <code>POST /api/cart/items</code> (works) and the address PUT side by side in <b>Headers</b>. The difference: <code>Content-Type: application/json</code> vs <code>text/plain</code>.</p></li>
+      <li><b>Debugger (to rule things out)</b><p>Breakpoint in <code>save()</code>: the address object is correct. The bug isn't the data, it's how it's sent. The catch-all error handler shows the same message for any failure.</p></li>
+      <li><b>Root cause</b><p class="ng"><code>JSON.stringify(address)</code> gives <code>HttpClient</code> a <b>string</b>, so it sets <code>Content-Type: text/plain</code>. The API only parses <code>application/json</code>, so it sees an empty body.</p><p class="re"><code>fetch</code> with a string body and no <code>Content-Type</code> sends <code>text/plain;charset=UTF-8</code>. The API only parses <code>application/json</code>, so it sees an empty body.</p></li>
+      <li><b>Fix + verify</b><p class="ng">Pass the object; <code>HttpClient</code> serializes it and sets the header. PUT → 200, "Address saved."</p><p class="re">Add <code>'Content-Type': 'application/json'</code>. PUT → 200, "Address saved."</p></li>
+    </ol>
+
+    <div class="two">
+      <div class="dt">
+        <div class="dtbar"><span>Name: address</span><span class="on">Headers</span><span>Payload</span><span>Response</span></div>
+        <div class="hdrs">
+          <h4>General</h4>
+          <div>Request URL: /api/address</div><div>Request Method: PUT</div><div class="bad">Status Code: <b>400 Bad Request</b></div>
+          <h4>Request Headers</h4>
+          <div>Authorization: Bearer mk_demo_alice_7f3a9c</div>
+          <div class="bad">Content-Type: <b><span class="ng">text/plain</span><span class="re">text/plain;charset=UTF-8</span></b></div>
+          <h4>Payload</h4>
+          <div>{"street":"12 Herzl St","city":"Tel Aviv","zip":"6100000"}</div>
+        </div>
+        <div class="note"><b>Clue:</b> the payload looks perfect. Only the header is wrong.</div>
+      </div>
+      <div class="dt">
+        <div class="dtbar"><span>Name: items (works)</span><span class="on">Headers</span></div>
+        <div class="hdrs">
+          <h4>General</h4>
+          <div>Request URL: /api/cart/items</div><div>Request Method: POST</div><div class="good">Status Code: <b>201 Created</b></div>
+          <h4>Request Headers</h4>
+          <div>Authorization: Bearer mk_demo_alice_7f3a9c</div>
+          <div class="good">Content-Type: <b>application/json</b></div>
+          <h4>Payload</h4>
+          <div>{"productId":"p-101"}</div>
+        </div>
+        <div class="note g"><b>Compare:</b> same API, same token, different Content-Type.</div>
+      </div>
+    </div>
+
+    <div class="dbg ng" style="margin-top:14px">
+      <div class="file"><b>address-form.ts</b><span class="p">Paused on breakpoint</span></div>
+      <pre><span><i>40</i>  protected save(): void {</span><span><i>41</i>    const address: Address = { street: this.street, city: this.city, zip: this.zip };</span><span><i>42</i>    this.status.set('saving');</span><span><i>43</i></span><span class="bp hit"><i>44</i>    this.http.put&lt;…&gt;('/api/address', JSON.stringify(address)).subscribe({</span><span><i>45</i>      next: () =&gt; this.status.set('saved'),</span><span><i>46</i>      error: () =&gt; this.status.set('error'),   ← same message for every error</span></pre>
+      <div class="side"><h5>Scope › Local</h5><dl><dt>address</dt><dd>{street: "12 Herzl St", city: "Tel Aviv", zip: "6100000"}</dd></dl><h5>Watch</h5><dl><dt>typeof JSON.stringify(address)</dt><dd class="bad">"string"</dd></dl></div>
+    </div>
+    <div class="dbg re" style="margin-top:14px">
+      <div class="file"><b>AddressForm.tsx</b><span class="p">Paused on breakpoint</span></div>
+      <pre><span><i>22</i>  async function save(event: FormEvent) {</span><span><i>23</i>    event.preventDefault();</span><span><i>24</i>    setStatus('saving');</span><span><i>25</i>    try {</span><span class="bp hit"><i>26</i>      const response = await apiFetch('/api/address', { method: 'PUT', body: JSON.stringify(address) });</span><span><i>27</i>      if (!response.ok) throw new Error(…);</span><span><i>29</i>    } catch {   ← same message for every error</span></pre>
+      <div class="side"><h5>Scope › Closure</h5><dl><dt>address</dt><dd>{street: "12 Herzl St", city: "Tel Aviv", zip: "6100000"}</dd></dl><h5>Note</h5><dl><dt>headers</dt><dd class="bad">none passed</dd></dl></div>
+    </div>
+
+    <h3 class="sub">The fix</h3>
+    <div class="code ng"><div class="cbar"><span>src/app/account/address-form.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span class="d">    this.http.put&lt;{ address: Address }&gt;('/api/address', JSON.stringify(address)).subscribe({</span><span class="a">    // Pass the object: HttpClient serializes it and sends Content-Type: application/json.</span><span class="a">    this.http.put&lt;{ address: Address }&gt;('/api/address', address).subscribe({</span><span>      next: () =&gt; this.status.set('saved'),</span><span>      error: () =&gt; this.status.set('error'),</span><span>    });</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/account/AddressForm.tsx</span><button class="copy" type="button">Copy fixed code</button></div><pre><span class="d">      const response = await apiFetch('/api/address', { method: 'PUT', body: JSON.stringify(address) });</span><span class="a">      const response = await apiFetch('/api/address', {</span><span class="a">        method: 'PUT',</span><span class="a">        headers: { 'Content-Type': 'application/json' },</span><span class="a">        body: JSON.stringify(address),</span><span class="a">      });</span><span>      if (!response.ok) throw new Error(`Save failed with ${response.status}`);</span></pre></div>
+
+    <div class="notes">
+      <div class="s"><h4>A 2 sounds like</h4><ul><li>"400, so the API rejected it. Let me see what we sent."</li><li>Checks Payload, then Headers.</li><li>Fixes the header (or passes the object).</li></ul></div>
+      <div><h4>A 3 adds</h4><ul><li>Compares with a working request unprompted.</li><li>Says the UI message hid the real error and suggests showing the API's <code>error</code> text.</li><li class="re">Moves the header into <code>apiJson</code>/<code>apiFetch</code> so every JSON body gets it.</li><li class="ng">Knows <code>HttpClient</code> picks the Content-Type from the body type.</li></ul></div>
+      <div class="w"><h4>Wrong fixes</h4><ul><li>Changing the server to accept text/plain without asking "who should change?" (the API is documented as JSON).</li><li>Adding form validation: the fields were never the problem.</li><li>Double-encoding attempts, <code>JSON.parse</code> on the server.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TICKET 4 ============ -->
+<section class="band t" id="t4">
+  <div class="wrap">
+    <div class="thead"><span class="num">4</span><h2>"No reviews yet": one request goes out without the token</h2></div>
+    <p class="quote">"Every product says 'No reviews yet', even products with thousands of ratings."</p>
+    <div class="chips"><span class="chip">Bug #3</span><span class="chip">Network: status + Authorization header</span><span class="chip">Debugger: step through the <span class="ng">interceptor</span><span class="re">apiFetch wrapper</span></span></div>
+
+    <ol class="steps">
+      <li><b>Reproduce</b><p>Click Reviews on Nova X2 (2,381 ratings). It says "No reviews yet. Be the first to write one!" The UI suggests an empty list, not an error.</p></li>
+      <li><b>Network: status</b><p><code>GET …/products/p-103/reviews</code> → <b>401</b> "Missing or invalid access token". So it's not empty, it's refused. The empty message came from a <code>catch</code> that returns <code>[]</code>.</p></li>
+      <li><b>Network: headers</b><p>Request Headers: <b>no <code>Authorization</code></b>. Every other <code>/api</code> request has it. Also notice the Request URL is a <b>full</b> URL in the code.</p></li>
+      <li><b>Locate + debugger</b><p>Who adds the token? <span class="ng"><code>authInterceptor</code></span><span class="re"><code>apiFetch</code></span>. Breakpoint on its <code>if</code>. For the reviews call <code>url</code> is <code>http(s)://…/api/…</code>, so <code>startsWith('/api/')</code> is false and the token is skipped.</p></li>
+      <li><b>Root cause</b><p>The rule "only add the token to our own API" compares a <b>string</b>, not an <b>origin</b>. <span class="ng"><code>reviews.service.ts</code></span><span class="re"><code>reviews-api.ts</code></span> builds a full URL, which fails that check. The <code>catch</code> then hides the 401.</p></li>
+      <li><b>Fix + verify</b><p>Resolve the URL and compare origin + path. Reviews → 200 with a token, reviews show.</p></li>
+    </ol>
+
+    <div class="two">
+      <div class="dt">
+        <div class="dtbar"><span>Name: reviews</span><span class="on">Headers</span><span>Response</span></div>
+        <div class="hdrs">
+          <h4>General</h4>
+          <div>Request URL: https://…webcontainer-api.io/api/products/p-103/reviews</div><div class="bad">Status Code: <b>401 Unauthorized</b></div>
+          <h4>Request Headers</h4>
+          <div><span class="ng">Accept: application/json, text/plain, */*</span><span class="re">Accept: */*</span></div>
+          <div class="bad miss">Authorization: missing</div>
+          <h4>Response</h4>
+          <div>{"error":"Missing or invalid access token"}</div>
+        </div>
+        <div class="note"><b>Clue:</b> a 401 the UI turned into "No reviews yet", and the one request without a token.</div>
+      </div>
+      <div>
+        <div class="dbg ng">
+          <div class="file"><b>auth.interceptor.ts</b><span class="p">Paused on breakpoint</span></div>
+          <pre><span><i>6</i>export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; {</span><span class="bp hit"><i>7</i>  if (!req.url.startsWith('/api/')) {</span><span><i>8</i>    return next(req);        ← reviews go out here, no token</span><span><i>9</i>  }</span><span><i>11</i>  const token = inject(AuthService).accessToken;</span><span><i>12</i>  return next(req.clone({ setHeaders: { Authorization: … } }));</span></pre>
+          <div class="side"><h5>Scope › Local</h5><dl><dt>req.url</dt><dd class="bad">"https://…webcontainer-api.io/api/products/p-103/reviews"</dd></dl><h5>Watch</h5><dl><dt>req.url.startsWith('/api/')</dt><dd class="bad">false</dd></dl><h5>Call stack</h5><ol><li>authInterceptor auth.interceptor.ts:7</li><li>… HttpClient / rxjs (ignore-listed)</li><li>toggleReviews product-card.ts</li></ol></div>
+        </div>
+        <div class="dbg re">
+          <div class="file"><b>client.ts</b><span class="p">Paused on breakpoint</span></div>
+          <pre><span><i>4</i>export function apiFetch(url: string, init: RequestInit = {}) {</span><span><i>5</i>  const headers = new Headers(init.headers);</span><span class="bp hit"><i>7</i>  if (url.startsWith('/api/')) {</span><span><i>8</i>    headers.set('Authorization', `Bearer ${auth.accessToken}`);</span><span><i>9</i>  }                          ← skipped for reviews</span><span><i>11</i>  return fetch(url, { ...init, headers });</span></pre>
+          <div class="side"><h5>Scope › Local</h5><dl><dt>url</dt><dd class="bad">"https://…webcontainer-api.io/api/products/p-103/reviews"</dd></dl><h5>Watch</h5><dl><dt>url.startsWith('/api/')</dt><dd class="bad">false</dd></dl><h5>Call stack</h5><ol><li>apiFetch client.ts:7</li><li>apiJson client.ts:16</li><li>getReviews reviews-api.ts:8</li></ol></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub">Where the full URL comes from (not changed, and no comment explains it)</h3>
+    <div class="code ng"><div class="cbar"><span>src/app/catalog/reviews.service.ts</span></div><pre><span>  private readonly baseUrl = new URL('/api/', window.location.origin).href;</span><span></span><span>  getReviews(productId: string): Observable&lt;Review[]&gt; {</span><span>    return this.http.get&lt;{ reviews: Review[] }&gt;(`${this.baseUrl}products/${productId}/reviews`).pipe(</span><span>      map((response) =&gt; response.reviews),</span><span>      catchError(() =&gt; of([])),     ← turns the 401 into "No reviews yet"</span><span>    );</span><span>  }</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/catalog/reviews-api.ts</span></div><pre><span>const REVIEWS_BASE_URL = new URL('/api/', window.location.origin).href;</span><span></span><span>export async function getReviews(productId: string): Promise&lt;Review[]&gt; {</span><span>  try {</span><span>    const response = await apiJson&lt;{ reviews: Review[] }&gt;(`${REVIEWS_BASE_URL}products/${productId}/reviews`);</span><span>    return response.reviews;</span><span>  } catch {</span><span>    return [];     ← turns the 401 into "No reviews yet"</span><span>  }</span><span>}</span></pre></div>
+
+    <h3 class="sub">The fix</h3>
+    <div class="code ng"><div class="cbar"><span>src/app/core/auth.interceptor.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span>export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; {</span><span class="d">  if (!req.url.startsWith('/api/')) {</span><span class="a">  // Compare the resolved origin and path, not the raw string.</span><span class="a">  const url = new URL(req.url, window.location.origin);</span><span class="a">  const isOurApi = url.origin === window.location.origin &amp;&amp; url.pathname.startsWith('/api/');</span><span class="a">  if (!isOurApi) {</span><span>    return next(req);</span><span>  }</span><span></span><span>  const token = inject(AuthService).accessToken;</span><span>  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));</span><span>};</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/api/client.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span>export function apiFetch(url: string, init: RequestInit = {}): Promise&lt;Response&gt; {</span><span>  const headers = new Headers(init.headers);</span><span></span><span class="d">  if (url.startsWith('/api/')) {</span><span class="a">  // Compare the resolved origin and path, not the raw string.</span><span class="a">  const resolved = new URL(url, window.location.origin);</span><span class="a">  if (resolved.origin === window.location.origin &amp;&amp; resolved.pathname.startsWith('/api/')) {</span><span>    headers.set('Authorization', `Bearer ${auth.accessToken}`);</span><span>  }</span><span></span><span>  return fetch(url, { ...init, headers });</span><span>}</span></pre></div>
+
+    <div class="after">
+      <div class="dt">
+        <div class="dtbar"><span>Name: reviews</span><span class="on">Headers after the fix</span></div>
+        <div class="hdrs"><div class="good">Status Code: <b>200 OK</b></div><div class="good">Authorization: <b>Bearer mk_demo_alice_7f3a9c</b></div><div>{"productId":"p-103","reviews":[{"author":"Noa K.",…}, …3 items]}</div></div>
+        <div class="note g"><b>Verified:</b> Nova X2 shows three reviews.</div>
+      </div>
+      <div class="notes" style="margin-top:0;grid-template-columns:minmax(0,1fr)">
+        <div><h4>Why not just use a relative URL?</h4><ul><li>It fixes this one call, but the rule stays fragile: the next full URL to our own API breaks again.</li><li>The intent of the check is right: never send the token to other hosts. Only the way it checks was wrong. When reviews really move to another host, that host gets added to an allow-list on purpose.</li></ul></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="s"><h4>A 2 sounds like</h4><ul><li>"It's a 401, not an empty list."</li><li>Sees the missing Authorization header.</li><li>Finds the check that skips it and explains why.</li></ul></div>
+      <div><h4>A 3 adds</h4><ul><li>Fixes the rule by origin (or an allow-list), not the one call.</li><li>Calls out the <code>catch</code> that turns errors into "empty" and suggests an error state.</li><li>Connects it to security: why <code>startsWith</code> on URLs is risky both ways.</li></ul></div>
+      <div class="w"><h4>Wrong fixes</h4><ul><li>Adding the header by hand in the reviews code.</li><li>Removing the check, so the token goes to every host.</li><li>Removing the <code>catch</code> only: the error shows, reviews still fail.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TICKET 5 ============ -->
+<section class="band t" id="t5">
+  <div class="wrap">
+    <div class="thead"><span class="num">5</span><h2>Newsletter flickers: the browser submits the form and reloads</h2></div>
+    <p class="quote">"The newsletter box flickers and nothing happens. My email shows up in the address bar."</p>
+    <div class="chips"><span class="chip">Bug #8</span><span class="chip">Network: Preserve log</span><span class="chip">Debugger: event listener breakpoint on submit</span></div>
+
+    <ol class="steps">
+      <li><b>Reproduce</b><p>Type an email, click Subscribe. The page flashes, no "You're subscribed" message, and the address bar now ends with <code>?email=dana%40example.com</code>.</p></li>
+      <li><b>Network: the log is wiped</b><p>After the click, the Network tab shows a fresh page load and nothing about the newsletter. A wiped log is itself the clue: the page navigated.</p></li>
+      <li><b>Network: Preserve log</b><p>Turn on <b>Preserve log</b>, try again. Now you see <code>POST /api/newsletter</code> <b>(canceled)</b> followed by a <b>document</b> request <code>/?email=…</code>.</p></li>
+      <li><b>Debugger</b><p>Sources → Event Listener Breakpoints → Control → <b>submit</b>. Click Subscribe: it pauses in the handler. Step through: the request starts, the handler returns, and <code>window.event.defaultPrevented</code> (watch it) is still false.</p></li>
+      <li><b>Root cause</b><p class="ng">The newsletter component doesn't import <code>FormsModule</code>, so its plain <code>(submit)</code> doesn't prevent the default. (The address form uses <code>ngSubmit</code>, which does.) The browser does a native GET submit with the input's <code>name</code>.</p><p class="re"><code>onSubmit={() =&gt; subscribe()}</code> never calls <code>preventDefault()</code>. (The address form does.) The browser does a native GET submit with the input's <code>name</code>.</p></li>
+      <li><b>Fix + verify</b><p><code>event.preventDefault()</code> first thing in the handler. POST → 201, message shows, URL unchanged.</p></li>
+    </ol>
+
+    <div class="two">
+      <div>
+        <div class="dt">
+          <div class="dtbar"><span class="on">Network</span><span class="chk"><i></i>Preserve log</span><span>after clicking Subscribe</span></div>
+          <div class="scroll"><table class="net">
+            <thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody><tr><td>?email=dana%40example.com</td><td>document</td><td>200</td></tr><tr><td>main.js / main.tsx</td><td>script</td><td>200</td></tr><tr><td>products?q=</td><td>xhr / fetch</td><td>200</td></tr><tr><td>cart</td><td>xhr / fetch</td><td>200</td></tr></tbody>
+          </table></div>
+          <div class="note"><b>Clue:</b> no newsletter request at all, just a new page load.</div>
+        </div>
+      </div>
+      <div>
+        <div class="dt">
+          <div class="dtbar"><span class="on">Network</span><span class="chk ok"><i></i>Preserve log</span><span>same click</span></div>
+          <div class="scroll"><table class="net">
+            <thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody><tr class="clue"><td>newsletter</td><td>xhr / fetch</td><td class="st-bad">(canceled)</td></tr><tr class="clue"><td>?email=dana%40example.com</td><td>document</td><td>200</td></tr><tr><td>main.js / main.tsx</td><td>script</td><td>200</td></tr><tr><td>…</td><td></td><td></td></tr></tbody>
+          </table></div>
+          <div class="note"><b>Clue:</b> our POST was cancelled by a navigation the code never asked for.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dbg ng" style="margin-top:14px">
+      <div class="file"><b>newsletter.ts</b><span class="p">Paused on event listener: submit</span></div>
+      <pre><span><i>9</i>  &lt;form class="newsletter" (submit)="subscribe(email.value)"&gt;   ← plain (submit), no FormsModule</span><span><i>  </i>  …</span><span><i>25</i>  protected subscribe(email: string): void {</span><span class="bp hit"><i>26</i>    this.http.post('/api/newsletter', { email }).subscribe(() =&gt; this.subscribed.set(true));</span><span><i>27</i>  }                                   ← returns, browser continues the submit</span></pre>
+      <div class="side"><h5>Watch</h5><dl><dt>window.event.type</dt><dd>"submit"</dd><dt>window.event.defaultPrevented</dt><dd class="bad">false</dd></dl><h5>Call stack</h5><ol><li>subscribe newsletter.ts:26</li><li>Newsletter_Template_form_submit</li></ol></div>
+    </div>
+    <div class="dbg re" style="margin-top:14px">
+      <div class="file"><b>Newsletter.tsx</b><span class="p">Paused on event listener: submit</span></div>
+      <pre><span><i>8</i>  function subscribe() {</span><span class="bp hit"><i>9</i>    apiJson('/api/newsletter', { method: 'POST', … })</span><span><i>13</i>      .then(() =&gt; setSubscribed(true));</span><span><i>14</i>  }                                   ← returns, browser continues the submit</span><span><i>  </i>  …</span><span><i>19</i>  &lt;form className="newsletter" onSubmit={() =&gt; subscribe()}&gt;   ← event ignored</span></pre>
+      <div class="side"><h5>Watch</h5><dl><dt>window.event.type</dt><dd>"submit"</dd><dt>window.event.defaultPrevented</dt><dd class="bad">false</dd></dl><h5>Call stack</h5><ol><li>subscribe Newsletter.tsx:9</li><li>onSubmit Newsletter.tsx:19</li></ol></div>
+    </div>
+
+    <h3 class="sub">The fix</h3>
+    <div class="code ng"><div class="cbar"><span>src/app/layout/newsletter.ts</span><button class="copy" type="button">Copy fixed code</button></div><pre><span class="d">        &lt;form class="newsletter" (submit)="subscribe(email.value)"&gt;</span><span class="a">        &lt;form class="newsletter" (submit)="subscribe($event, email.value)"&gt;</span><span class="m">…</span><span class="d">  protected subscribe(email: string): void {</span><span class="a">  protected subscribe(event: SubmitEvent, email: string): void {</span><span class="a">    // Stop the browser's own submit (GET /?email=…), which reloads the page.</span><span class="a">    event.preventDefault();</span><span>    this.http.post('/api/newsletter', { email }).subscribe(() =&gt; this.subscribed.set(true));</span><span>  }</span></pre></div>
+    <div class="code re"><div class="cbar"><span>src/layout/Newsletter.tsx</span><button class="copy" type="button">Copy fixed code</button></div><pre><span class="d">import { useState } from 'react';</span><span class="a">import { useState, type FormEvent } from 'react';</span><span class="m">…</span><span class="d">  function subscribe() {</span><span class="a">  function subscribe(event: FormEvent) {</span><span class="a">    // Stop the browser's own submit (GET /?email=…), which reloads the page.</span><span class="a">    event.preventDefault();</span><span>    apiJson('/api/newsletter', { … }).then(() =&gt; setSubscribed(true));</span><span>  }</span><span class="m">…</span><span class="d">        &lt;form className="newsletter" onSubmit={() =&gt; subscribe()}&gt;</span><span class="a">        &lt;form className="newsletter" onSubmit={subscribe}&gt;</span></pre></div>
+
+    <div class="after">
+      <div class="dt">
+        <div class="dtbar"><span class="on">Network after the fix</span><span class="chk ok"><i></i>Preserve log</span></div>
+        <div class="scroll"><table class="net"><thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead><tbody><tr class="ok"><td>newsletter</td><td>xhr / fetch</td><td>201</td></tr></tbody></table></div>
+        <div class="note g"><b>Verified:</b> no document request, URL unchanged, "You're subscribed" shows.</div>
+      </div>
+      <div class="notes" style="margin-top:0;grid-template-columns:minmax(0,1fr)">
+        <div><h4>Good to know</h4><ul><li>The server usually still gets the email: the POST often leaves before the page unloads. The interviewer tools show it.</li><li class="ng">Equally good fix: import <code>FormsModule</code> and use <code>(ngSubmit)</code>, like the address form.</li><li>Keep <code>type="submit"</code> so Enter still works.</li></ul></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="s"><h4>A 2 sounds like</h4><ul><li>"The URL changed, so the page navigated."</li><li>Knows a form submits itself unless you stop it.</li><li>Adds <code>preventDefault()</code>.</li></ul></div>
+      <div><h4>A 3 adds</h4><ul><li>Turns on Preserve log without being told.</li><li>Uses an event listener breakpoint on submit.</li><li>Explains why the address form works and this one doesn't.</li></ul></div>
+      <div class="w"><h4>Wrong fixes</h4><ul><li><code>type="button"</code> on the button: Enter no longer subscribes.</li><li>Removing the <code>&lt;form&gt;</code>: loses Enter and native validation.</li><li><code>return false</code> without knowing when it works (Angular: yes; React: no).</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tool{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.tool h3{font-size:17px;margin-bottom:4px}
+.tool p{margin:0 0 8px;font-size:14px;color:var(--mut)}
+.dots{display:flex;gap:6px}
+.dots span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px 'Space Grotesk',sans-serif;border:1.5px solid var(--line);color:var(--mut)}
+.dots span.y{background:var(--cob);border-color:var(--cob);color:#fff}
+.foot{background:var(--cob);color:#e6ebff;font-size:14px}
+.foot a{color:#fff}
+</style>
+<section class="band" id="tools">
+  <div class="wrap">
+    <h2 class="sec">DevTools features the exercise checks</h2>
+    <p class="lede">Filled circles mark the tickets where each feature is the fastest route to the cause. A candidate who uses most of these unprompted is showing senior habits.</p>
+    <div class="tools">
+      <div class="tool"><h3>Waterfall + timing</h3><p>Order of requests and responses, overlapping requests.</p><div class="dots"><span class="y">1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+      <div class="tool"><h3>Response / Preview</h3><p>Did the API answer correctly? Read the body.</p><div class="dots"><span class="y">1</span><span class="y">2</span><span class="y">3</span><span class="y">4</span><span>5</span></div></div>
+      <div class="tool"><h3>Initiator column</h3><p>Which line of our code sent this request.</p><div class="dots"><span>1</span><span class="y">2</span><span>3</span><span>4</span><span>5</span></div></div>
+      <div class="tool"><h3>Request Headers</h3><p>Content-Type, Authorization. Compare with a request that works.</p><div class="dots"><span>1</span><span>2</span><span class="y">3</span><span class="y">4</span><span>5</span></div></div>
+      <div class="tool"><h3>Payload</h3><p>What we actually sent.</p><div class="dots"><span>1</span><span class="y">2</span><span class="y">3</span><span>4</span><span>5</span></div></div>
+      <div class="tool"><h3>Preserve log</h3><p>Keep requests across a page navigation or reload.</p><div class="dots"><span>1</span><span>2</span><span>3</span><span>4</span><span class="y">5</span></div></div>
+      <div class="tool"><h3>Line breakpoint + Scope</h3><p>Pause and read the real values.</p><div class="dots"><span class="y">1</span><span class="y">2</span><span class="y">3</span><span class="y">4</span><span class="y">5</span></div></div>
+      <div class="tool"><h3>Conditional breakpoint</h3><p>Pause only on the bad case.</p><div class="dots"><span class="y">1</span><span>2</span><span>3</span><span class="y">4</span><span>5</span></div></div>
+      <div class="tool"><h3>Step over + call stack</h3><p>Watch what each line does, and who called it.</p><div class="dots"><span>1</span><span class="y">2</span><span>3</span><span class="y">4</span><span class="y">5</span></div></div>
+      <div class="tool"><h3>Event listener breakpoints</h3><p>Pause on any submit or click, without knowing the code.</p><div class="dots"><span>1</span><span class="y">2</span><span>3</span><span>4</span><span class="y">5</span></div></div>
+      <div class="tool"><h3>Console: getEventListeners</h3><p>How many listeners are attached to an element.</p><div class="dots"><span>1</span><span class="y re">2</span><span class="ng">2</span><span>3</span><span>4</span><span>5</span></div></div>
+      <div class="tool"><h3>Throttling</h3><p>Slow the network to make timing bugs obvious.</p><div class="dots"><span class="y">1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+    </div>
+  </div>
+</section>
+<footer class="band foot"><div class="wrap">Code shown is from the four branches of <a href="https://github.com/katzi0/logout-question">katzi0/logout-question</a> (<code>debug</code>, <code>debug-solution</code>, <code>debug-react</code>, <code>debug-react-solution</code>). Line numbers match the candidate branches. Timings are from the mock API's fixed delays. Full key: <code>claude/10-stackblitz-debug.md</code> in the project.</div></footer>
+
+<script>
+{
+  const btns = document.querySelectorAll('.fw button');
+  const setFw = (fw) => {
+    document.body.dataset.fw = fw;
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fw === fw)));
+    try { localStorage.setItem('mk-fw', fw); } catch (e) {}
+  };
+  btns.forEach((b) => b.addEventListener('click', () => setFw(b.dataset.fw)));
+  try { const saved = localStorage.getItem('mk-fw'); if (saved === 'ng' || saved === 're') setFw(saved); } catch (e) {}
+
+  document.querySelectorAll('.copy').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const pre = btn.closest('.code').querySelector('pre');
+      const text = [...pre.children].filter((s) => !s.classList.contains('d')).map((s) => s.textContent).join('\n');
+      try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+      catch (e) { btn.textContent = 'Copy blocked'; }
+      setTimeout(() => (btn.textContent = 'Copy fixed code'), 1600);
+    });
+  });
+}
+</script>
+</body>
+</html>

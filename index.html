@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debug interview links: Marketly and Rewind</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #e4e4e4; }
+  body { margin: 0; color: #222; font: 13px/1.5 Verdana, Tahoma, Geneva, sans-serif; }
+  .banner { background: #1f3a6b; border-bottom: 3px solid #c9a227; padding: 14px 24px; color: #fff; }
+  .banner h1 { margin: 0; font: italic bold 22px Georgia, 'Times New Roman', serif; }
+  .banner p { margin: 2px 0 0; color: #dbe4f3; font-size: 12px; }
+  .page { max-width: 1100px; margin: 0 auto; background: #fff; border: 1px solid #b5b5b5; border-top: 0; padding: 18px 24px 28px; }
+  .jump { font-size: 12px; margin: 0 0 14px; }
+  .jump a { margin-right: 14px; }
+  a { color: #0033cc; }
+  h2 { font: bold 18px Georgia, 'Times New Roman', serif; color: #1f3a6b; margin: 26px 0 4px; padding-bottom: 4px; border-bottom: 1px solid #b5b5b5; }
+  h2:first-of-type { margin-top: 6px; }
+  h3 { font-size: 13px; color: #1f3a6b; margin: 16px 0 6px; }
+  .lead { color: #555; margin: 4px 0 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #c8c8c8; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #e8e8e8; color: #1f3a6b; font-size: 12px; }
+  td.what { width: 26%; font-weight: bold; }
+  td.step { width: 40px; text-align: center; }
+  tr:nth-child(even) td { background: #f6f8fb; }
+  .tag { display: inline-block; font-size: 10px; font-weight: bold; padding: 0 5px; border: 1px solid; margin-left: 6px; vertical-align: 1px; }
+  .send { color: #2d6a1f; border-color: #2d6a1f; background: #eef6e8; }
+  .only { color: #a33; border-color: #a33; background: #fbeeee; }
+  button.copy { font: 11px Verdana, Tahoma, sans-serif; border: 1px solid #8a8a8a; border-radius: 3px; background: linear-gradient(#fff, #e1e1e1); padding: 1px 7px; margin-left: 8px; cursor: pointer; }
+  button.copy:hover { border-color: #316ac5; }
+  code { font: 12px Consolas, 'Courier New', monospace; background: #f4f4f4; border: 1px solid #ddd; padding: 0 4px; }
+  .note { background: #ffffe1; border: 1px solid #c9b96a; padding: 8px 12px; margin: 14px 0 0; font-size: 12px; }
+  .foot { color: #777; font-size: 11px; margin-top: 22px; }
+  @media (max-width: 640px) { .page { padding: 12px; } td.what { width: auto; } th, td { padding: 5px 6px; } }
+</style>
+</head>
+<body>
+<div class="banner">
+  <h1>Debug interview links</h1>
+  <p>Marketly (set 1) and Rewind (set 2) · StackBlitz, GitHub and interviewer docs · Dec 20, 2026 · <a href="https://github.com/katzi0/rewind/tree/interviewer-kit" style="color:#e8cf6a">source on GitHub</a></p>
+</div>
+<div class="page">
+  <p class="jump">Go to: <a href="#marketly">Marketly (set 1)</a><a href="#rewind">Rewind (set 2)</a><a href="#before">Before the call</a></p>
+
+  <h2 id="marketly">Marketly bug tickets (set 1)</h2>
+  <p class="lead">An online store: five tickets (search race, double POST, wrong Content-Type, missing token, form reload). Repo <code>katzi0/logout-question</code>.</p>
+
+  <h3>StackBlitz</h3>
+  <table>
+    <tr><th>What</th><th>Angular</th><th>React</th></tr>
+    <tr>
+      <td class="what">Candidate <span class="tag send">SEND THIS</span></td>
+      <td><a href="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug">Fork link (debug)</a><button class="copy" data-url="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug">Copy</button></td>
+      <td><a href="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug-react">Fork link (debug-react)</a><button class="copy" data-url="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug-react">Copy</button></td>
+    </tr>
+    <tr>
+      <td class="what">Solution <span class="tag only">YOU ONLY</span></td>
+      <td><a href="https://stackblitz.com/github/katzi0/logout-question/tree/debug-solution">debug-solution</a></td>
+      <td><a href="https://stackblitz.com/github/katzi0/logout-question/tree/debug-react-solution">debug-react-solution</a></td>
+    </tr>
+    <tr>
+      <td class="what">GitHub</td>
+      <td colspan="2"><a href="https://github.com/katzi0/logout-question">github.com/katzi0/logout-question</a> (branches <code>debug</code>, <code>debug-solution</code>, <code>debug-react</code>, <code>debug-react-solution</code>)</td>
+    </tr>
+  </table>
+
+  <h3>Interviewer docs</h3>
+  <table>
+    <tr><th>Doc</th><th>Use it for</th></tr>
+    <tr><td class="what"><a href="marketly/cheat-sheet.html">Evaluation cheat sheet</a></td><td>During the interview: links, checklist, opening line, minute plan, per-ticket must / for a 3 / red flags / nudge, score sheet with dropdowns, wrap-up</td></tr>
+    <tr><td class="what"><a href="marketly/answer-key.html">Answer key</a></td><td>One printable page: cause, clue, right fix, wrong fixes per ticket</td></tr>
+    <tr><td class="what"><a href="marketly/questions.html">Interviewer questions</a></td><td>Two printable pages: nudge, probe, good and strong answers, red flags, score sheet</td></tr>
+    <tr><td class="what"><a href="marketly/walkthrough.html">Walkthrough</a></td><td>To study: debugging steps, mock DevTools panels, code before and after, Angular/React switch</td></tr>
+    <tr><td class="what"><a href="marketly/key.html">Interviewer key</a></td><td>Everything in one file: setup, each ticket's cause, clues, fix and wrong fixes, scoring, follow-ups, what was verified</td></tr>
+  </table>
+
+  <h2 id="rewind">Rewind bug tickets (set 2)</h2>
+  <p class="lead">The back office of a retro video and record shop, with AG Grid and AG Charts: five tickets in the README plus three extras you switch on. Repo <code>katzi0/rewind</code>.</p>
+
+  <h3>StackBlitz</h3>
+  <table>
+    <tr><th>What</th><th>Angular</th><th>React</th></tr>
+    <tr>
+      <td class="what">Candidate <span class="tag send">SEND THIS</span></td>
+      <td><a href="https://stackblitz.com/fork/github/katzi0/rewind/tree/angular">Fork link (angular)</a><button class="copy" data-url="https://stackblitz.com/fork/github/katzi0/rewind/tree/angular">Copy</button></td>
+      <td><a href="https://stackblitz.com/fork/github/katzi0/rewind/tree/react">Fork link (react)</a><button class="copy" data-url="https://stackblitz.com/fork/github/katzi0/rewind/tree/react">Copy</button></td>
+    </tr>
+    <tr>
+      <td class="what">Solution <span class="tag only">YOU ONLY</span></td>
+      <td><a href="https://stackblitz.com/github/katzi0/rewind/tree/angular-solution">angular-solution</a></td>
+      <td><a href="https://stackblitz.com/github/katzi0/rewind/tree/react-solution">react-solution</a></td>
+    </tr>
+    <tr>
+      <td class="what">GitHub</td>
+      <td colspan="2"><a href="https://github.com/katzi0/rewind">github.com/katzi0/rewind</a> (branches <code>angular</code>, <code>angular-solution</code>, <code>react</code>, <code>react-solution</code>)</td>
+    </tr>
+  </table>
+
+  <h3>Interviewer docs</h3>
+  <table>
+    <tr><th>Doc</th><th>Use it for</th></tr>
+    <tr><td class="what"><a href="rewind/cheat-sheet.html">Evaluation cheat sheet</a></td><td>During the interview: links, checklist, opening line, minute plan, all 8 tickets (must / for a 3 / red flags / nudge), clues and debugging with code locations, extras read-out lines, score sheet, wrap-up</td></tr>
+    <tr><td class="what"><a href="rewind/answer-key.html">Answer key</a></td><td>One printable page: cause, clue, right fix, wrong fixes for all 8 tickets</td></tr>
+    <tr><td class="what"><a href="rewind/questions.html">Interviewer questions</a></td><td>Two printable pages: nudge, probe, good and strong answers, red flags, score sheet</td></tr>
+    <tr><td class="what"><a href="rewind/walkthrough.html">Walkthrough</a></td><td>To study: each ticket step by step, mock DevTools panels, real code from both frameworks, Angular/React switch</td></tr>
+    <tr><td class="what"><a href="rewind/key.html">Interviewer key</a></td><td>Everything in one file: setup, each ticket's cause, clues, debugger clues, fix and wrong fixes for both frameworks, scoring, follow-ups, what was verified</td></tr>
+  </table>
+
+  <h3>Extra tickets 6–8 (Rewind only)</h3>
+  <p class="lead" style="margin-bottom:0">The switches are in the Interviewer tools panel of the candidate's own copy of the app. Ask the candidate to tick "Extra ticket N" and reload, then read the ticket aloud (the lines are in the cheat sheet).</p>
+
+  <h2 id="before">Before the call</h2>
+  <table>
+    <tr><td class="what step">1</td><td>Open the candidate's fork link once yourself and check the app loads. None of the StackBlitz links has been opened yet.</td></tr>
+    <tr><td class="what step">2</td><td>Open the solution link and the cheat sheet in your own tabs.</td></tr>
+    <tr><td class="what step">3</td><td>Send the candidate only the fork link (green tag). Never the GitHub page or a solution link: the solutions are in the same public repo.</td></tr>
+    <tr><td class="what step">4</td><td>Ask them to open the preview in its own tab and share their whole browser window. Don't mention DevTools.</td></tr>
+  </table>
+  <p class="note">Say: "Support sent us five tickets. For each one, reproduce it, find the cause and explain it before you change code. Think out loud. How you look matters more than how many you fix. Start with tickets 1 and 2."</p>
+
+  <p class="foot">Interviewer material: keep this page away from candidates (it links the answers). A fork link gives each candidate their own copy; after a push, StackBlitz may serve a cached copy for a few minutes.</p>
+</div>
+<script>
+  document.querySelectorAll('button.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var url = btn.getAttribute('data-url');
+      function done(ok) { btn.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(fallback(url)); });
+      } else { done(fallback(url)); }
+    });
+  });
+  function fallback(text) {
+    try {
+      var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); var ok = document.execCommand('copy'); document.body.removeChild(t); return ok;
+    } catch (e) { return false; }
+  }
+</script>
+</body>
+</html>
