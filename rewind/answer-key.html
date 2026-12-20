@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer key · Rewind (set 2)</title><style>*{box-sizing:border-box}html{background:#e4e4e4}body{margin:0;color:#222;font:13px/1.5 Verdana,Tahoma,Geneva,sans-serif}
+.banner{background:#1f3a6b;border-bottom:3px solid #c9a227;padding:10px 20px;color:#fff}.banner a{color:#fff;text-decoration:none}
+.banner b{font:italic bold 20px Georgia,'Times New Roman',serif}.banner span{color:#dbe4f3;font-size:12px;margin-left:10px}
+.tabs{max-width:1200px;margin:0 auto;padding:8px 24px 0;font-size:12px}.tabs a{display:inline-block;padding:5px 10px;color:#0033cc;border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:#fff;border-color:#b5b5b5;color:#1f3a6b;font-weight:bold}
+.page{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #b5b5b5;padding:16px 24px 30px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#1f3a6b;margin:18px 0 6px}h1{font-size:22px;margin-top:4px}h2{font-size:17px;border-bottom:1px solid #b5b5b5;padding-bottom:3px}h3{font-size:14px}
+a{color:#0033cc}p{margin:6px 0 10px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+th,td{border:1px solid #c8c8c8;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e8e8e8;color:#1f3a6b}tr:nth-child(even) td{background:#f6f8fb}
+code{font:12px Consolas,'Courier New',monospace;background:#f4f4f4;border:1px solid #ddd;padding:0 3px}pre code{display:block;padding:8px;overflow:auto}
+.foot{color:#777;font-size:11px;margin-top:24px}@media (max-width:640px){.page{padding:12px}.tabs{padding:6px 8px 0}}
+@media print{.banner,.tabs{display:none}.page{border:0}}</style></head><body>
+<div class="banner"><a href="../index.html"><b>Debug interview kit</b></a><span>Rewind (set 2) · Answer key</span></div>
+<div class="tabs"><a href="../index.html">All links</a><a href="cheat-sheet.html">Evaluation cheat sheet</a><a href="answer-key.html" class=on>Answer key</a><a href="questions.html">Interviewer questions</a><a href="key.html">Interviewer key</a><a href="walkthrough.html">Walkthrough</a></div>
+<div class="page"><h1>Rewind debug: answer key</h1>
+<p>Dec 18, 2026</p>
+<p>NG = Angular. Score the method, not the fixes. Extras 6–8: switch on in Interviewer tools, reload, read the symptom. React StrictMode doubles GETs in dev (ticket 1: two pollers).</p>
+<h2>Answers by ticket</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ticket</th>
+<th>Cause</th>
+<th>Clue</th>
+<th>Right fix</th>
+<th>Wrong or partial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Poll</td>
+<td>Poller never torn down</td>
+<td><code>live/rentals</code> after leaving</td>
+<td><code>takeUntilDestroyed()</code>; React cleanup</td>
+<td>Flag; longer interval</td>
+</tr>
+<tr>
+<td>2. Ticks</td>
+<td>No <code>getRowId</code>; every row is new</td>
+<td><code>/api/stock</code> returns</td>
+<td><code>getRowId: p =&gt; p.data.id</code></td>
+<td>Re-select; stop poll</td>
+</tr>
+<tr>
+<td>3. Chart</td>
+<td>Same options object, no redraw</td>
+<td>New hours in the response</td>
+<td>New object: <code>{ ...options, data }</code></td>
+<td>Re-create; <code>key</code> bump</td>
+</tr>
+<tr>
+<td>4. Rentals</td>
+<td>Shared <code>DataGrid</code> adds the URL query</td>
+<td><code>rentals?q=dana</code></td>
+<td>Pass <code>params</code> in; only the list sends <code>{ q }</code></td>
+<td>Clear or drop <code>q</code></td>
+</tr>
+<tr>
+<td>5. Card</td>
+<td>In <code>&lt;main&gt;</code>, a stacking context</td>
+<td>In DOM, behind dialog</td>
+<td>Outside <code>&lt;main&gt;</code> (React portal) or no transform</td>
+<td><code>z-index: 99999</code></td>
+</tr>
+<tr>
+<td>6. Cols (extra)</td>
+<td>New <code>columnDefs</code> reset the order</td>
+<td>Jumps on <code>/api/config</code></td>
+<td><code>maintainColumnOrder</code>, or order after config</td>
+<td><code>setTimeout</code> first</td>
+</tr>
+<tr>
+<td>7. Top (extra)</td>
+<td>Two arrays paired by index</td>
+<td>Queen’s 41 on Nevermind</td>
+<td>Join by <code>stockId</code> (<code>Map</code>); sort by sold</td>
+<td>Sort one to match</td>
+</tr>
+<tr>
+<td>8. Fee (extra)</td>
+<td><code>compact()</code> drops <code>null</code> / <code>0</code></td>
+<td>No PATCH, yet “Saved”</td>
+<td>Drop only <code>undefined</code></td>
+<td>Send all fields</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Scoring</h2>
+<ul>
+<li><strong>2:</strong> reproduces first; API or app from status, payload, headers, timing; reads values at a breakpoint; names the cause before editing; fixes 1 and 2.</li>
+<li><strong>3:</strong> a 2 plus two of: why <code>interval</code> never ends; <code>getRowId</code> as <code>key</code>; reference compare; who owns a filter; stacking contexts; two writers; join by key; falsy vs undefined.</li>
+<li><strong>Cap at 1:</strong> edits before reproducing; only <code>console.log</code>; ships a wrong fix above; changes the server unasked. Each nudge −½, two max.</li>
+</ul><p class="foot">Interviewer material: keep it away from candidates.</p></div>
+</body></html>

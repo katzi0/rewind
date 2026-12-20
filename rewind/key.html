@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interviewer key · Rewind (set 2)</title><style>*{box-sizing:border-box}html{background:#e4e4e4}body{margin:0;color:#222;font:13px/1.5 Verdana,Tahoma,Geneva,sans-serif}
+.banner{background:#1f3a6b;border-bottom:3px solid #c9a227;padding:10px 20px;color:#fff}.banner a{color:#fff;text-decoration:none}
+.banner b{font:italic bold 20px Georgia,'Times New Roman',serif}.banner span{color:#dbe4f3;font-size:12px;margin-left:10px}
+.tabs{max-width:1200px;margin:0 auto;padding:8px 24px 0;font-size:12px}.tabs a{display:inline-block;padding:5px 10px;color:#0033cc;border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:#fff;border-color:#b5b5b5;color:#1f3a6b;font-weight:bold}
+.page{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #b5b5b5;padding:16px 24px 30px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#1f3a6b;margin:18px 0 6px}h1{font-size:22px;margin-top:4px}h2{font-size:17px;border-bottom:1px solid #b5b5b5;padding-bottom:3px}h3{font-size:14px}
+a{color:#0033cc}p{margin:6px 0 10px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+th,td{border:1px solid #c8c8c8;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e8e8e8;color:#1f3a6b}tr:nth-child(even) td{background:#f6f8fb}
+code{font:12px Consolas,'Courier New',monospace;background:#f4f4f4;border:1px solid #ddd;padding:0 3px}pre code{display:block;padding:8px;overflow:auto}
+.foot{color:#777;font-size:11px;margin-top:24px}@media (max-width:640px){.page{padding:12px}.tabs{padding:6px 8px 0}}
+@media print{.banner,.tabs{display:none}.page{border:0}}</style></head><body>
+<div class="banner"><a href="../index.html"><b>Debug interview kit</b></a><span>Rewind (set 2) · Interviewer key</span></div>
+<div class="tabs"><a href="../index.html">All links</a><a href="cheat-sheet.html">Evaluation cheat sheet</a><a href="answer-key.html">Answer key</a><a href="questions.html">Interviewer questions</a><a href="key.html" class=on>Interviewer key</a><a href="walkthrough.html">Walkthrough</a></div>
+<div class="page"><h1>Rewind debug exercise (set 2): interviewer key</h1>
+<p>Dec 18, 2026 (restyled Dec 20). Interviewer only: don't share with candidates.</p>
+<p>Set 2 is a second debugging exercise next to set 1 (Marketly). Rewind — Video &amp; Vinyl is the staff back office of a late-80s / early-90s rental and record shop, built twice: Angular 21.2 and React 19, with AG Grid Community 37.0.0 and AG Charts Community 15.0.0. Five tickets are in the README; three extras (6–8) are switched on from the Interviewer tools panel during the call. Every ticket has the same symptom, the same on-screen text and the same fix idea in both frameworks; only the code idiom differs. NG = Angular.</p>
+<p>See also: <a href="cheat-sheet.html">evaluation cheat sheet</a> · <a href="answer-key.html">answer key</a> · <a href="questions.html">interviewer questions</a> · <a href="walkthrough.html">walkthrough</a></p>
+<h2>Links</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Angular</th>
+<th>React</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Candidate (send this fork link)</td>
+<td>https://stackblitz.com/fork/github/katzi0/rewind/tree/angular</td>
+<td>https://stackblitz.com/fork/github/katzi0/rewind/tree/react</td>
+</tr>
+<tr>
+<td>Solution (interviewer only)</td>
+<td>https://stackblitz.com/github/katzi0/rewind/tree/angular-solution</td>
+<td>https://stackblitz.com/github/katzi0/rewind/tree/react-solution</td>
+</tr>
+<tr>
+<td>GitHub</td>
+<td>https://github.com/katzi0/rewind (branches <code>angular</code>, <code>angular-solution</code>)</td>
+<td>https://github.com/katzi0/rewind (branches <code>react</code>, <code>react-solution</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>All four branches live in the public repo <code>katzi0/rewind</code> (no private solutions repo exists), as in set 1. Candidates get only the fork link; a determined candidate could find the solution branches, so don't name the repo or the branches out loud.</li>
+<li>Each solution branch has <code>SOLUTION.md</code> (cause / clue / fix / wrong fixes per ticket) and marks every fix with <code>// FIX (ticket N)</code> (<code>{/* FIX (ticket N) */}</code> in JSX). <code>git grep "FIX (ticket"</code> finds nothing on the candidate branches.</li>
+<li>A fork is a snapshot. After a push, StackBlitz may serve a cached copy for a few minutes; <code>/tree/&lt;commit&gt;</code> skips the cache.</li>
+</ul>
+<h2>Setup</h2>
+<ul>
+<li><strong>Run:</strong> <code>npm start</code> runs the app and the API together (<code>concurrently</code>). The app is on 4200 (Angular) or 5173 (React); the API is on 3000 and the dev server forwards <code>/api/*</code> to it. <code>npm run api</code> passes the app's port (<code>node server/index.mjs 4200</code> / <code>5173</code>) and the API waits for that port to open, so StackBlitz previews the app, not the API.</li>
+<li><strong>API:</strong> <code>server/index.mjs</code> (Express 5, basic Node only), shared byte for byte by both frameworks; <code>server/API.md</code> documents it with no hints. The README tells the candidate the API is correct.</li>
+<li><strong>Fixed delays, no randomness:</strong> <code>/api/config</code> 500 ms · <code>/api/stock</code> 200 ms (each call simulates a returned tape) · <code>POST /api/rentals</code> 300 ms · <code>/api/live/rentals</code> 150 ms · <code>/api/stats/tonight</code> 300 ms (each call adds rentals, so Refresh always brings new numbers) · <code>/api/stats/top</code> 250 ms · <code>/api/customers</code> 200 ms · <code>POST /api/customers</code> 300 ms · <code>PATCH /api/customers/:id</code> 250 ms · <code>/api/customers/:id/rentals</code> 250 ms.</li>
+<li><strong>Pages:</strong> Stock (<code>/stock</code>, AG Grid of 24 tapes and records, tick boxes, quick filter, "Rent out (n)", polls <code>/api/stock</code> every 5 s and tears it down correctly) · Live board (<code>/live</code>, "Rentals tonight" and "Tapes out now", AG Charts bar chart by hour with Refresh, "At the counter" feed polled every 3 s, top-sellers chart for extra 7) · Customers (<code>/customers</code>, search box that writes <code>?q=</code> to the URL, customer list in the shared <code>DataGrid</code>, row click opens the Customer card with phone, late fee for extra 8, Save and rental history in the same <code>DataGrid</code>; "New customer card" button). The Rent out dialog renders outside <code>&lt;main&gt;</code>; the New customer card modal renders inside <code>&lt;main class="page"&gt;</code>.</li>
+<li><strong>Interviewer tools panel</strong> (bottom right; the README says to ignore it): live-board calls in the last 10 s (proves ticket 1), tapes out on the server, late fees on the server (proves ticket 8), switches "Extra ticket 6/7/8", Refresh, Reset demo data (resets server data, clears the saved column order in <code>localStorage['rewind.stockColumns']</code> and reloads; keeps the extra switches).</li>
+<li><strong>Extras 6–8:</strong> off by default. The switches live on the server and reach the app in <code>/api/config</code> as <code>features</code> (<code>stockColumnOrder</code>, <code>topSellers</code>, <code>lateFees</code>). A switch only shows the feature (movable saved columns, the top-sellers chart, the late fee field), never the bug. To use one: tick "Extra ticket N" in the candidate's app (the API runs inside their fork, so the interviewer's own tab can't switch it: ask the candidate to click it while sharing), ask them to reload, and read the symptom aloud ("Support just sent another ticket: …").</li>
+<li><strong>Seed data used by the tickets:</strong> Dana Levi is <code>c-01</code> with four past rentals; Tom Becker <code>c-02</code> has a 4.5 late fee; Queen <em>A Night at the Opera</em> (<code>s-16</code>, 1975) sold 41 this month, Nirvana <em>Nevermind</em> (<code>s-17</code>, 1991) sold 24.</li>
+</ul>
+<h2>Before the call</h2>
+<ol>
+<li>Open the fork link of the candidate's framework once yourself; check the app loads (first load installs both libraries).</li>
+<li>Open the solution link in your own tab.</li>
+<li>Interviewer tools → Reset demo data; check all three extras are off.</li>
+<li>Ask the candidate to open the preview in its own tab and share their whole browser window. Don't mention DevTools: see whether they open it.</li>
+</ol>
+<p><strong>Opening line (no tool names):</strong> "Support sent us five tickets. For each one, reproduce it, find the cause and explain it before you change code. Think out loud. How you look matters more than how many you fix. Start with tickets 1 and 2."</p>
+<h2>Format and timing (40 min)</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Minute</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–3</td>
+<td>Setup: they read the README, open the preview in its own tab</td>
+</tr>
+<tr>
+<td>3–13</td>
+<td>Ticket 1</td>
+</tr>
+<tr>
+<td>13–23</td>
+<td>Ticket 2</td>
+</tr>
+<tr>
+<td>23–32</td>
+<td>One of 3, 4 or 5 (5 for a strong candidate, 3 for an average one). Extras 6–8 can replace this slot for a strong candidate, or make a second round</td>
+</tr>
+<tr>
+<td>32–40</td>
+<td>Fix one, test it, wrap-up questions</td>
+</tr>
+</tbody>
+</table></div>
+<p>Short round (15 min): tickets 1 and 2 only. Stuck for 5 minutes: give that ticket's nudge, two at most.</p>
+<h2>Tickets</h2>
+<p>Angular file:line refers to the <code>angular</code> branch (commit <code>f0da10f</code>, Dec 20 restyle; the TypeScript files are unchanged since <code>ee92e59</code>). React file:line refers to <code>react</code> (commit <code>9138e2f</code>; TSX unchanged since <code>ec3c469</code>): 1 <code>src/live/LiveBoardPage.tsx:16-20</code> · 2 <code>src/stock/StockPage.tsx:82-93</code> · 3 <code>src/live/LiveBoardPage.tsx:25-27</code> · 4 <code>src/shared/DataGrid.tsx:21-27</code> · 5 <code>src/App.tsx:33</code> · 6 <code>src/stock/StockPage.tsx:42-49</code> · 7 <code>src/live/LiveBoardPage.tsx:42-45</code> · 8 <code>src/shared/compact.ts:2</code>. Fixes are on <code>react-solution</code> (<code>576f62b</code>), marked <code>// FIX (ticket N)</code>.</p>
+<h3>1. "The shop computer gets slower all evening" (Live board keeps polling)</h3>
+<ul>
+<li><strong>Symptom:</strong> it keeps talking to the server after we close the Live board, and more each time someone opens it again.</li>
+<li><strong>Cause, NG:</strong> <code>LiveBoardPage</code> constructor, <code>src/app/live/live-board.page.ts:65–70</code>: <code>interval(3000).pipe(startWith(0), switchMap(() =&gt; get('/api/live/rentals'))).subscribe(…)</code> with no <code>takeUntilDestroyed()</code>. Every visit adds another poller that never stops.</li>
+<li><strong>Cause, React:</strong> <code>setInterval</code> in a <code>useEffect</code> of the Live board page with no cleanup. StrictMode mounts, cleans up and mounts again in dev, so there are two pollers from the first visit.</li>
+<li><strong>Clue:</strong> requests to <code>live/rentals</code> keep coming on Stock and Customers, faster after each visit; Interviewer tools "Live board calls, last 10 s" grows (verified: 9 calls in 9 s on the Stock page). The Stock page's own poll stops correctly, a working case to compare with.</li>
+<li><strong>Debugger clue:</strong> the Initiator of a <code>live/rentals</code> request (or an XHR/fetch breakpoint on <code>live/rentals</code>) leads to the Live board's poll while another page is on screen; a breakpoint in the subscribe/interval callback keeps hitting after leaving.</li>
+<li><strong>Fix:</strong> tear down on leave. NG: <code>takeUntilDestroyed()</code> in the pipe (or keep the subscription and unsubscribe in <code>ngOnDestroy</code>). React: <code>return () =&gt; clearInterval(id)</code>.</li>
+<li><strong>Wrong or partial:</strong> a module-level "already polling" flag (one poller forever, still never stops); a longer interval; React: removing StrictMode (hides the double, keeps the leak).</li>
+<li><strong>Nudge:</strong> "Leave the page and watch the requests for 20 seconds." <strong>Probe:</strong> "What else must stop when a page is left?"</li>
+</ul>
+<h3>2. "My ticks disappear" (Stock)</h3>
+<ul>
+<li><strong>Symptom:</strong> ticks on the Stock page vanish a few seconds later, before Rent out.</li>
+<li><strong>Cause, NG:</strong> <code>src/app/stock/stock.page.ts:65–71</code> polls <code>/api/stock</code> every 5 s and calls <code>this.rows.set(res.items)</code>; the grid (<code>[rowData]</code>, line 36) has no <code>getRowId</code>, so it treats every row as new and drops the selection.</li>
+<li><strong>Cause, React:</strong> same with <code>&lt;AgGridReact rowData={rows}&gt;</code> and <code>setRows(res.items)</code>.</li>
+<li><strong>Clue:</strong> ticks vanish exactly when <code>GET /api/stock</code> returns ("Rent out (1)" goes back to "(0)").</li>
+<li><strong>Debugger clue:</strong> a breakpoint on the rows update: previous and new row objects differ for the same <code>id</code>; a DOM-change breakpoint on the grid body shows row nodes replaced.</li>
+<li><strong>Fix:</strong> <code>getRowId: p =&gt; p.data.id</code> (NG <code>[getRowId]</code>, React <code>getRowId</code> prop). Same idea as <code>track item.id</code> / React <code>key</code>.</li>
+<li><strong>Wrong or partial:</strong> saving and re-applying the ticks after each update; stopping or slowing the poll.</li>
+<li><strong>Nudge:</strong> "What happens on screen when the stock request returns?" <strong>Probe:</strong> "How does a grid know a row is the same row?"</li>
+</ul>
+<h3>3. "Refresh doesn't refresh the chart" (Live board)</h3>
+<ul>
+<li><strong>Symptom:</strong> Refresh updates the "Rentals tonight" number, not the chart; another page and back fixes it.</li>
+<li><strong>Cause, NG:</strong> <code>src/app/live/live-board.page.ts:96</code>: <code>this.chartOptions.data = stats.hours</code> on a plain field passed as <code>[options]</code> (line 32). <code>&lt;ag-charts&gt;</code> updates only in <code>ngOnChanges</code>, which needs a new reference.</li>
+<li><strong>Cause, React:</strong> <code>options.data = stats.hours; setOptions(options); setTotal(…)</code>. React skips a state update with the same object, and <code>ag-charts-react</code> 15 updates in <code>useEffect(…, [options])</code>, so the same object never redraws (checked in its source).</li>
+<li><strong>Clue:</strong> the <code>stats/tonight</code> response has new numbers and the total changes; the chart doesn't (verified: total 59 → 64 with identical chart data).</li>
+<li><strong>Debugger clue:</strong> a breakpoint at the assignment shows new <code>stats.hours</code> but the same <code>chartOptions</code> object; a breakpoint in the wrapper's <code>ngOnChanges</code> / effect is never hit on Refresh.</li>
+<li><strong>Fix:</strong> a new options object each load: NG <code>signal</code> + <code>update(o =&gt; ({ ...o, data }))</code>; React <code>setOptions(o =&gt; ({ ...o, data: stats.hours }))</code>.</li>
+<li><strong>Wrong or partial:</strong> destroying and re-creating the chart; a <code>key</code> bump; a dummy "force update" state.</li>
+<li><strong>Nudge:</strong> "Did the server send new numbers? Where do they stop?" <strong>Probe:</strong> "How does the chart wrapper know something changed?"</li>
+</ul>
+<h3>4. "The rental history is empty" (Customers)</h3>
+<ul>
+<li><strong>Symptom:</strong> after searching for a customer and opening their card, history says "No rentals yet"; without searching it's all there.</li>
+<li><strong>Cause, NG:</strong> the shared <code>DataGrid</code>, <code>src/app/shared/data-grid.ts:50</code>, merges <code>ActivatedRoute.queryParams</code> into every request. The search box writes <code>?q=</code> (<code>customers.page.ts:70</code>), so the card's history asks <code>/api/customers/c-01/rentals?q=dana</code>, and <code>q</code> there filters by title.</li>
+<li><strong>Cause, React:</strong> the shared <code>DataGrid</code> reads <code>useSearchParams()</code> (react-router 7) and adds them to its request.</li>
+<li><strong>Clue:</strong> the history request carries <code>?q=dana</code>; <code>API.md</code> says <code>q</code> on that endpoint matches the title.</li>
+<li><strong>Debugger clue:</strong> a breakpoint where the grid builds its request: <code>url</code> is the history URL, <code>params</code> is <code>{ q: 'dana' }</code>, and it comes from the route.</li>
+<li><strong>Fix:</strong> the grid takes <code>params</code> as an input / prop and stops reading the URL; only the customer list passes <code>{ q }</code>.</li>
+<li><strong>Wrong or partial:</strong> clearing the search when the card opens; deleting <code>q</code> from the URL; special-casing the history URL inside the grid.</li>
+<li><strong>Nudge:</strong> "Look at the rental history request URL." <strong>Probe:</strong> "Who should own a filter: the URL, the page or the grid?"</li>
+</ul>
+<h3>5. "New customer card does nothing" (Rent out)</h3>
+<ul>
+<li><strong>Symptom:</strong> in the Rent out window the "New customer card" button does nothing; on the Customers page it works.</li>
+<li><strong>Cause (same in both):</strong> <code>&lt;app-new-customer-modal&gt;</code> / <code>&lt;NewCustomerModal&gt;</code> is rendered inside <code>&lt;main class="page"&gt;</code> (<code>src/app/app.ts:25–27</code>). The <code>page-in</code> animation (<code>src/styles.css:127–145</code>) ends on <code>transform: translateY(0)</code> with fill-mode <code>both</code>, so <code>&lt;main&gt;</code> keeps a transform and is a stacking context. The modal's <code>z-index: 2000</code> only counts inside <code>&lt;main&gt;</code>, which paints below the Rent out dialog (<code>z-index: 1000</code>, outside <code>&lt;main&gt;</code>). Same JSX placement and CSS file in React.</li>
+<li><strong>Clue:</strong> the modal is in the DOM (Elements) but covered by <code>.rent-out</code>; Computed styles of <code>&lt;main&gt;</code> show the transform. On the Customers page nothing sits above it, so it works.</li>
+<li><strong>Debugger clue:</strong> Elements: select the modal, walk up to <code>&lt;main&gt;</code>, check Computed <code>transform</code>; Layers or <code>document.elementFromPoint</code> shows what is on top.</li>
+<li><strong>Fix:</strong> render the modal outside <code>&lt;main&gt;</code> (NG: move it in the shell template, or CDK Overlay; React: <code>createPortal(…, document.body)</code>), or drop the transform from the animation's end state.</li>
+<li><strong>Wrong or partial:</strong> <code>z-index: 99999</code> (still loses); removing the Rent out dialog's z-index.</li>
+<li><strong>Nudge:</strong> "Is the form in the DOM? Where is it on screen?" <strong>Probe:</strong> "Why doesn't a higher z-index win?"</li>
+</ul>
+<h3>6 (extra). "The Overdue column jumps back" (Stock)</h3>
+<ul>
+<li><strong>Read aloud:</strong> "I dragged the Overdue column to the front of the Stock table. After a reload it's there for a moment, then jumps back to the end."</li>
+<li><strong>Cause, NG:</strong> <code>onGridReady</code> (<code>stock.page.ts:79–81</code>) applies the saved order from <code>localStorage['rewind.stockColumns']</code>; 500 ms later <code>/api/config</code> arrives, an <code>effect</code> replaces <code>columnDefs</code> (line 75), and with the default <code>maintainColumnOrder: false</code> the grid re-orders to the new definitions.</li>
+<li><strong>Cause, React:</strong> same: <code>onGridReady</code> applies the saved state, then <code>setColumnDefs(stockColumns(config))</code> when the config arrives.</li>
+<li><strong>Clue:</strong> Application → Local Storage has the right order; the jump happens when <code>/api/config</code> returns.</li>
+<li><strong>Debugger clue:</strong> a breakpoint in <code>onGridReady</code> and one on the column setter: the setter runs after the saved order was applied.</li>
+<li><strong>Fix:</strong> <code>maintainColumnOrder</code> (NG <code>[maintainColumnOrder]="true"</code>, React prop), or apply the saved order after the config's columns are set.</li>
+<li><strong>Wrong or partial:</strong> a <code>setTimeout</code> before applying; not loading the config.</li>
+<li><strong>Nudge:</strong> "Is the order saved? Then what changes it?" <strong>Probe:</strong> "Two writers, one setting: how do you make that safe?"</li>
+</ul>
+<h3>7 (extra). "Top sellers says Nirvana, not Queen" (Live board)</h3>
+<ul>
+<li><strong>Read aloud:</strong> "The Top sellers chart on the Live board says Nirvana sold the most records this month, but it was Queen."</li>
+<li><strong>Cause (both):</strong> <code>/api/stats/top</code> returns <code>albums</code> (newest release first) and <code>sales</code> (<code>{ stockId, sold }</code>, best seller first). The code pairs them by index (<code>live-board.page.ts:82–85</code>, <code>res.sales[i].sold</code>; React <code>.map((album, i) =&gt; … sales[i].sold)</code>), so Nevermind gets 41 and Queen gets 18.</li>
+<li><strong>Clue:</strong> in the response <code>sales[0]</code> is <code>s-16</code> (Queen, 41) but <code>albums[0]</code> is Nevermind; <code>API.md</code> states both orders.</li>
+<li><strong>Debugger clue:</strong> a breakpoint in the map at <code>i = 0</code>: <code>album.id</code> is <code>s-17</code>, <code>sales[0].stockId</code> is <code>s-16</code>.</li>
+<li><strong>Fix:</strong> join by <code>stockId</code> with a <code>Map</code>, then sort by sold.</li>
+<li><strong>Wrong or partial:</strong> sorting one array "to match" the other.</li>
+<li><strong>Nudge:</strong> "Compare the chart with the response."</li>
+</ul>
+<h3>8 (extra). "The cleared late fee comes back" (Customer card)</h3>
+<ul>
+<li><strong>Read aloud:</strong> "I cleared Tom Becker's late fee on his card. It said Saved, but after a reload the fee is back."</li>
+<li><strong>Cause (both):</strong> <code>compact()</code> (<code>src/app/shared/compact.ts:2</code>) drops falsy values, so <code>lateFee: null</code> (cleared field) or <code>0</code> vanishes; nothing is left, and <code>save()</code> (<code>customer-card.ts:74–82</code>) shows "Saved" without a PATCH.</li>
+<li><strong>Clue:</strong> no request at all after Save; Interviewer tools "Late fees (server)" still shows 4.5.</li>
+<li><strong>Debugger clue:</strong> a breakpoint in <code>save()</code>: <code>lateFee</code> is <code>null</code>, <code>changes</code> is <code>{}</code>, the early return shows the toast.</li>
+<li><strong>Fix:</strong> drop only <code>undefined</code> in <code>compact()</code>.</li>
+<li><strong>Wrong or partial:</strong> sending every field every time (works, but loses "only send what changed"); special-casing the fee field.</li>
+<li><strong>Nudge:</strong> "Did anything go to the server?"</li>
+</ul>
+<h2>React-only notes</h2>
+<ul>
+<li>StrictMode is on. Each page's GETs on load show twice in dev: expected noise, not one of the eight bugs. If the candidate chases it, say so.</li>
+<li>Ticket 1 shows two pollers from the first visit in React dev (mount, cleanup, mount; with no cleanup both survive), so the call count is about double Angular's. A candidate who explains this unprompted shows a senior signal. Removing StrictMode is a red flag.</li>
+<li>Ticket 3: <code>setState</code> with the same object is skipped (<code>Object.is</code>), and the wrapper's effect depends on <code>[options]</code>.</li>
+<li>Ticket 5: the idiomatic fix is <code>createPortal</code>.</li>
+</ul>
+<h2>Scoring (0–3, same rules as set 1)</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Score</th>
+<th>What it looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Can't reproduce or locate a bug without heavy help; guesses and edits at random</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Finds one bug with help; mostly <code>console.log</code>; can't say API or app; or any cap below</td>
+</tr>
+<tr>
+<td>2 (mid-level bar)</td>
+<td>Reproduces first; uses status, payload, headers and timing to say API or app; reads values at a breakpoint; names the cause before editing; explains and fixes tickets 1 and 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>All of a 2 plus at least two senior signals</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Per ticket:</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Must hear (2)</th>
+<th>For a 3</th>
+<th>Nudge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>"Requests keep coming after I left the page"; finds the subscription or interval; tears it down</td>
+<td>Explains why HTTP completes but <code>interval</code> doesn't; React: why StrictMode shows it from the first visit; checks the other poller (Stock is fine)</td>
+<td>"Leave the page and watch the requests for 20 seconds."</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ticks vanish exactly when the stock request returns; new objects = new rows</td>
+<td><code>getRowId</code> as the same idea as <code>track</code> / <code>key</code>; checks it also keeps scroll and focus</td>
+<td>"What happens on screen when the stock request returns?"</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The request has the new numbers; the chart never got them; same object, no change detected</td>
+<td>Explains reference vs deep comparison in the wrapper; reads the wrapper's source</td>
+<td>"Did the server send new numbers? Where do they stop?"</td>
+</tr>
+<tr>
+<td>4</td>
+<td>History request carries <code>?q=dana</code>; the grid reads the URL</td>
+<td>Who should own a filter: page, URL or grid; makes params explicit</td>
+<td>"Look at the rental history request URL."</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Modal is in the DOM but behind; finds the stacking context on <code>&lt;main&gt;</code></td>
+<td>Names what creates stacking contexts; portal / overlay as the general fix</td>
+<td>"Is the form in the DOM? Where is it on screen?"</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Order is saved; something later resets it: the config response</td>
+<td>Two writers, one setting; <code>maintainColumnOrder</code> vs ordering the writes</td>
+<td>"Is the order saved? Then what changes it?"</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Compares response with chart; arrays sorted differently, paired by index</td>
+<td>Join by key; never trust two arrays to line up</td>
+<td>"Compare the chart with the response."</td>
+</tr>
+<tr>
+<td>8</td>
+<td>No request at all after Save; <code>compact()</code> drops 0 / null</td>
+<td>Falsy vs undefined; a toast that lies is its own bug</td>
+<td>"Did anything go to the server?"</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Senior signals:</strong> Initiator column; conditional breakpoint or logpoint; XHR/fetch or DOM-change breakpoint; Elements + Computed for stacking; Application → Local Storage; comparing with a working case (Stock poller, Customers page); reading the library wrapper's source; fixing the rule rather than the symptom; a clear explanation of the concept (teardown, row identity, reference equality, stacking context, falsy vs undefined).</p>
+<p><strong>Cap at 1:</strong> edits before reproducing; only <code>console.log</code>; a wrong fix from the tickets above shipped as the answer; changing the server without asking; React: removing StrictMode to make a ticket go away.</p>
+<p><strong>Nudges:</strong> each lowers that ticket by half a point; two at most.</p>
+<h2>Follow-ups (wrap-up)</h2>
+<ol>
+<li>"How would you have caught ticket 1 before production?" A test that leaves the page and checks no more requests go out; watching requests or memory over a long session; a review or lint rule for subscriptions and effects without teardown.</li>
+<li>"Tickets 2 and 3 are both about identity. What's the common idea?" Libraries decide "same or changed" by id or reference, not content: stable row ids; new objects for changed options (immutable updates).</li>
+<li>"In ticket 4, who should own the search filter?" The page (the URL is the page's state); shared components take params as inputs and never read the route.</li>
+<li>"Why doesn't <code>z-index: 99999</code> fix ticket 5?" <code>z-index</code> only competes inside one stacking context; overlays belong at body level (portal, CDK Overlay).</li>
+<li>"Ticket 8 said Saved with nothing sent. What else would you change?" Show Saved only after the server confirms; test <code>0</code> / <code>null</code> / empty; track dirty state explicitly.</li>
+<li>React only: "Does ticket 1 happen in production?" Yes, one poller per visit instead of two.</li>
+<li>Angular only: "Why does the Stock poll stop and the Live board poll doesn't?" <code>takeUntilDestroyed()</code>; destroying a component doesn't end its subscriptions; HTTP completes, <code>interval</code> never does.</li>
+</ol>
+<h2>What was verified</h2>
+<ul>
+<li><strong>Dec 20 restyle (early-2000s look: light grey page, navy banner, Verdana, AG Grid Balham theme, light chart theme, no web font):</strong> only <code>src/styles.css</code>, the grid/chart theme file and <code>index.html</code> changed, on all four branches. All eight tickets re-checked on all four branches with the same results as below; <code>flow.py</code> passes on both solutions; no console errors.</li>
+<li><strong>Angular candidate (headless Chrome):</strong> all eight show: 9 live calls in 9 s on the Stock page; "Rent out (1)" → "(0)" when the stock poll returns; total 59 → 64 with identical chart data; <code>rentals?q=dana</code>; the modal covered by <code>.rent-out</code>; column order snaps back after <code>/api/config</code>; Nirvana 41 / Queen 18; no PATCH and the fee still 4.5.</li>
+<li><strong>Angular solution:</strong> fixes all eight, no console errors, a full rent-out with a new customer card works (<code>flow.py</code>), fresh <code>npm ci</code> + build pass, the app's port opens before the API.</li>
+<li><strong>React candidate (<code>react</code>, <code>ec3c469</code>):</strong> all eight show: 18 live calls in 9 s on the Stock page (two pollers per visit in dev); "Rent out (1)" → "(0)"; total 64 → 69 with identical chart data (the first total is higher than Angular's because StrictMode fetches <code>stats/tonight</code> twice on load); <code>rentals?q=dana</code> (sent twice, StrictMode); modal covered by <code>.rent-out</code>; order snaps back after <code>/api/config</code>; Nirvana 41 / Queen 18; no PATCH and fee still 4.5. No console errors.</li>
+<li><strong>React solution (<code>react-solution</code>, <code>0d12782</code>):</strong> fixes all eight (0 live calls after leaving; ticks kept; chart follows Refresh; history request has no <code>q</code>; modal on top via <code>createPortal</code>; order kept; Queen 41 on top; <code>PATCH {"lateFee":null}</code> and fee 0); <code>flow.py</code> passes; fresh <code>npm ci</code> + build pass; port 5173 opens before the API.</li>
+<li><strong>Angular vs React text:</strong> every page, dialog, the customer card and the Interviewer tools panel show the same text in both frameworks; the only difference is one extra "At the counter" line in React (more feed events because of the dev double polling). Same for the two solutions.</li>
+<li><strong>StackBlitz:</strong> never opened (the in-app browser can't load it). Open each fork link once before the first interview.</li>
+</ul><p class="foot">Interviewer material: keep it away from candidates.</p></div>
+</body></html>

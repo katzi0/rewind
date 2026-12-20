@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interviewer key · Marketly (set 1)</title><style>*{box-sizing:border-box}html{background:#e4e4e4}body{margin:0;color:#222;font:13px/1.5 Verdana,Tahoma,Geneva,sans-serif}
+.banner{background:#1f3a6b;border-bottom:3px solid #c9a227;padding:10px 20px;color:#fff}.banner a{color:#fff;text-decoration:none}
+.banner b{font:italic bold 20px Georgia,'Times New Roman',serif}.banner span{color:#dbe4f3;font-size:12px;margin-left:10px}
+.tabs{max-width:1200px;margin:0 auto;padding:8px 24px 0;font-size:12px}.tabs a{display:inline-block;padding:5px 10px;color:#0033cc;border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:#fff;border-color:#b5b5b5;color:#1f3a6b;font-weight:bold}
+.page{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #b5b5b5;padding:16px 24px 30px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#1f3a6b;margin:18px 0 6px}h1{font-size:22px;margin-top:4px}h2{font-size:17px;border-bottom:1px solid #b5b5b5;padding-bottom:3px}h3{font-size:14px}
+a{color:#0033cc}p{margin:6px 0 10px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+th,td{border:1px solid #c8c8c8;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e8e8e8;color:#1f3a6b}tr:nth-child(even) td{background:#f6f8fb}
+code{font:12px Consolas,'Courier New',monospace;background:#f4f4f4;border:1px solid #ddd;padding:0 3px}pre code{display:block;padding:8px;overflow:auto}
+.foot{color:#777;font-size:11px;margin-top:24px}@media (max-width:640px){.page{padding:12px}.tabs{padding:6px 8px 0}}
+@media print{.banner,.tabs{display:none}.page{border:0}}</style></head><body>
+<div class="banner"><a href="../index.html"><b>Debug interview kit</b></a><span>Marketly (set 1) · Interviewer key</span></div>
+<div class="tabs"><a href="../index.html">All links</a><a href="cheat-sheet.html">Evaluation cheat sheet</a><a href="answer-key.html">Answer key</a><a href="questions.html">Interviewer questions</a><a href="key.html" class=on>Interviewer key</a><a href="walkthrough.html">Walkthrough</a></div>
+<div class="page"><h1>Marketly bug tickets (set 1): interviewer key</h1>
+<p>Interviewer only: don't share with candidates. Dec 13, 2026; updated Dec 14.</p>
+<p><strong>Repo:</strong> https://github.com/katzi0/logout-question (public).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Candidate (send this)</th>
+<th>Interviewer solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Angular</td>
+<td>https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug</td>
+<td>https://stackblitz.com/github/katzi0/logout-question/tree/debug-solution</td>
+</tr>
+<tr>
+<td>React</td>
+<td>https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug-react</td>
+<td>https://stackblitz.com/github/katzi0/logout-question/tree/debug-react-solution</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each solution branch has <code>SOLUTION.md</code> (root cause, Network clue, debugger clue, fix, wrong fixes). Fixes are marked <code>// FIX (ticket N)</code>. Diff: <code>git diff debug debug-solution -- src</code> / <code>git diff debug-react debug-react-solution -- src</code>. The repo is public, so candidates <em>could</em> find the solution branches.</p>
+<p>See also: <a href="cheat-sheet.html">evaluation cheat sheet</a> · <a href="answer-key.html">answer key</a> · <a href="questions.html">interviewer questions</a> · <a href="walkthrough.html">walkthrough</a></p>
+<h2>Setup</h2>
+<ul>
+<li>Store "Marketly". <strong>Real HTTP</strong>, so everything shows in the Network tab: a small Express API (<code>server/index.mjs</code>, basic Node only) on port 3000, proxied from the dev server (Angular 4200 / Vite 5173). <code>npm start</code> runs both (<code>concurrently</code>).</li>
+<li><strong>Startup order:</strong> the API waits until the dev server answers (<code>node server/index.mjs 4200</code> / <code>5173</code>), so StackBlitz's preview opens the app, not the API. If someone lands on port 3000 anyway, it shows a page naming the app's port.</li>
+<li>Angular 21 (standalone, signals, zoneless, <code>HttpClient</code> + functional interceptor). React 19 + Vite 7 + StrictMode, plain <code>fetch</code> wrapper (<code>apiFetch</code>).</li>
+<li>Every API call needs <code>Authorization: Bearer mk_demo_alice_7f3a9c</code> (the "logged-in" user). Bodies must be <code>application/json</code>. Documented in <code>server/API.md</code>, which the README says is correct.</li>
+<li>Delays are fixed on the server, so every bug happens the same way every time. Search is slow for short queries: 1 char 2.4 s, 2 chars 1.8 s, 3 chars 1.2 s, 4 chars 0.6 s, 5+ chars 0.3 s (not stated anywhere the candidate reads).</li>
+<li>Interviewer tools (bottom-right): what the <strong>server</strong> has (cart, saved address, newsletter subscribers) + <strong>Reset demo data</strong>. No request log (it would give the answers away).</li>
+<li><strong>Candidate README (no tool hints):</strong> five tickets (symptoms only); "for each ticket, reproduce it and explain it before you change any code; then fix as many as you can; think out loud"; "open the app in its own tab"; "type at normal speed"; API is correct. It does <strong>not</strong> mention DevTools, the Network tab or breakpoints.</li>
+<li><strong>No hint comments in the code:</strong> no comments next to the bugs. Plain doc comments on functions stay.</li>
+</ul>
+<h2>The five tickets</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ticket</th>
+<th>Root cause (Angular / React)</th>
+<th>Network clue</th>
+<th>Debugger clue</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>"Typed <code>lamp</code>, got headphones and power banks"</td>
+<td>Every keystroke sends a request; every response overwrites the results. <code>l</code> comes back last. Angular: <code>subscribe</code> per keystroke in <code>SearchService.search</code>. React: effect without cleanup in <code>CatalogPage</code>.</td>
+<td>4–5 <code>products?q=</code> requests; waterfall shows <code>q=l</code> finishing last; its response has <code>"query": "l"</code>.</td>
+<td>Breakpoint in the response callback runs 4–5×; last time <code>query</code>/<code>response.query</code> is <code>l</code> while the input says <code>lamp</code>.</td>
+<td>Angular <code>Subject</code> + <code>switchMap</code>. React <code>AbortController</code> in cleanup (or <code>ignore</code> flag). Old requests show <code>(canceled)</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>"One click, cart jumps to 2"</td>
+<td>Angular: <strong>cold observable subscribed twice</strong> (<code>request$.subscribe(toast)</code> + <code>request$.subscribe(count)</code> → 2 POSTs; <code>catalog.page.ts:41</code> and <code>:43</code>). React: <strong>listener added twice</strong> (<code>window.addEventListener('cart:add')</code> in <code>useEffect</code> with no cleanup; StrictMode mounts twice).</td>
+<td>Two <code>POST /api/cart/items</code> per click; <strong>Initiator</strong> shows where each came from (Angular two lines; React <code>client.ts:11</code>, stack through <code>onAdd</code>).</td>
+<td>Angular: click handler hit <strong>once</strong>, yet 2 POSTs → step over each <code>subscribe</code>. React: <code>onAdd</code> (<code>cart.tsx:27</code>) hit <strong>twice</strong>; <code>getEventListeners(window)['cart:add'].length === 2</code>.</td>
+<td>Angular: one subscribe (or <code>share()</code>). React: <code>return () =&gt; removeEventListener(...)</code>.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>"Address always says 'check the fields'"</td>
+<td>Body sent as <strong>text/plain</strong>. Angular: <code>http.put(url, JSON.stringify(address))</code> (string body → text/plain). React: <code>fetch</code> with a string body and no <code>Content-Type</code>. Express only parses JSON → empty body → 400.</td>
+<td><code>PUT /api/address</code> → 400 "street, city and zip are required". <strong>Payload looks right</strong> → the clue is <strong>Request Headers: <code>Content-Type: text/plain</code></strong>. Compare with the cart POST.</td>
+<td><code>save()</code> has the right object; the catch-all shows one message for every failure.</td>
+<td>Angular: pass the object. React: add <code>Content-Type: application/json</code>.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>"Every product says 'No reviews yet'"</td>
+<td>Token added only if <code>url.startsWith('/api/')</code> (Angular <code>auth.interceptor.ts:7</code>, React <code>client.ts:7</code>). Reviews use a <strong>full URL</strong> (<code>http://host/api/...</code>), so no token → 401 → <code>catch</code> turns it into "no reviews".</td>
+<td><code>GET …/reviews</code> → <strong>401</strong> "Missing or invalid access token"; <strong>no <code>Authorization</code> header</strong> (other calls have it).</td>
+<td>Breakpoint in the interceptor / <code>apiFetch</code>: early-return branch for the reviews call.</td>
+<td>Resolve the URL and compare origin + path.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>"Newsletter flickers, email in the address bar"</td>
+<td>Native form submit: no <code>preventDefault</code>. Angular: newsletter component has no <code>FormsModule</code>, uses plain <code>(submit)</code> (the address form works because <code>ngSubmit</code> prevents the default). React: <code>onSubmit={() =&gt; subscribe()}</code>. Page does <code>GET /?email=…</code> and reloads; our POST is cancelled.</td>
+<td>Without <strong>Preserve log</strong> the tab is wiped. With it: <code>POST /api/newsletter (canceled)</code> + document <code>/?email=…</code>.</td>
+<td>Event Listener Breakpoints → Control → <strong>submit</strong>, or breakpoint in <code>subscribe()</code>.</td>
+<td><code>event.preventDefault()</code> (Angular: or <code>FormsModule</code> + <code>ngSubmit</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Note: the server usually <strong>does</strong> save the newsletter email even in the buggy version (interviewer tools show it). React only: on load you'll see <strong>two</strong> of each GET (StrictMode). That's harmless noise, but the same mechanism as ticket 2. Great senior signal if they connect them.</p>
+<h2>Format (35–40 min)</h2>
+<ul>
+<li>3 min: read tickets, open preview in its own tab.</li>
+<li>~25 min: tickets <strong>1 and 2 first</strong> (the core), then 1–2 of tickets 3–5. Think out loud. Explain the cause <strong>before</strong> editing.</li>
+<li>~8 min: fix 1–2 tickets and test the fix; discuss the rest.</li>
+<li>Short on time (15-min round): tickets 1 + 2 only.</li>
+<li>Whether they reach for DevTools on their own is part of the signal (the README doesn't suggest it).</li>
+</ul>
+<h2>Scoring (0–3): method over count</h2>
+<p><strong>Must (= 2):</strong>
+- Reproduces before theorising.
+- Uses the Network tab to decide <strong>frontend vs. backend</strong>: status code, payload, request headers, order/timing.
+- Sets at least one real <strong>breakpoint</strong> and reads scope or the call stack (not only <code>console.log</code>).
+- States the root cause before changing code.
+- Explains and fixes tickets <strong>1 and 2</strong> correctly.</p>
+<p><strong>For a 3 (all must + one or more):</strong>
+- Ticket 1 fixed by <strong>cancelling / ignoring stale</strong> responses and explains why debounce alone isn't enough.
+- Ticket 2: uses <strong>Initiator</strong> or the call stack; Angular → explains cold vs. hot observables; React → explains StrictMode and why cleanup is the real fix (not removing StrictMode).
+- Ticket 3: spots <strong>Content-Type</strong> by comparing headers with a working request.
+- Ticket 4: notices the missing <strong>Authorization</strong> header and fixes the rule (interceptor/apiFetch), not just the one call.
+- Ticket 5: turns on <strong>Preserve log</strong> or uses an <strong>event listener breakpoint</strong> unprompted.
+- Uses throttling, conditional breakpoints / logpoints, or "Copy as fetch" to test a theory.</p>
+<p><strong>Red flags (cap 0–1):</strong> <code>console.log</code> spray with no breakpoints; editing code before reproducing; "fixes" by deleting the <code>catch</code> / try-catch; debounce as the race fix; removing <code>&lt;StrictMode&gt;</code> to fix ticket 2; changing the server to accept text/plain without asking who should change; can't tell whether a bug is in the frontend or the API.</p>
+<h2>Wrong / partial fixes to probe</h2>
+<ul>
+<li>Ticket 1 with only debounce → "type with ~400 ms pauses" and it's back. <code>concatMap</code> gives the right result but waits for every old request; <code>mergeMap</code> changes nothing.</li>
+<li>Ticket 2 by disabling the button / <code>take(1)</code> (Angular) → still 2 POSTs. Module-level "already added" flag (React) → hides the missing cleanup.</li>
+<li>Ticket 4 by adding the header by hand in the reviews code → fixes one call, not the rule. Relative URL → OK but the interceptor stays fragile.</li>
+<li>Ticket 5 with <code>type="button"</code> → Enter no longer submits.</li>
+</ul>
+<h2>Follow-ups (pick 1–2)</h2>
+<ol>
+<li>"How would you have caught ticket 1 before production?" → slow-network testing, tests with delayed mocks.</li>
+<li>"Why didn't the error show anywhere?" (tickets 3 and 4) → catch-alls that hide errors; logging/monitoring; show real errors.</li>
+<li>"The token check in ticket 4 tries to keep the token off other hosts. Is that a good idea?" → yes; the way it checks was wrong (string vs. origin); allow-list for future hosts.</li>
+<li>React: "Does ticket 2 happen in production?" → no (StrictMode is dev only), but the effect is still unsafe.</li>
+</ol>
+<h2>Before each candidate</h2>
+<p>Send the <strong>fork</strong> link (each candidate gets their own copy; a fork is a snapshot, so re-open the link after any repo change). Ask them to open the preview in a new tab and share their screen. Have the solution branch open in your own tab. Click <strong>Reset demo data</strong> if you reuse a project. Right after a push, StackBlitz may serve its cached copy for a few minutes; a link with a commit id (<code>…/tree/&lt;sha&gt;</code>) skips the cache.</p>
+<h2>Verified (Dec 13–14, headless Chrome, both frameworks)</h2>
+<p>Candidate branches: <code>lamp</code> shows all 12 products (responses arrive <code>lamp, lam, la, l</code>); one click → 2 POSTs, badge 2; address PUT sent as text/plain → 400; reviews request has no Authorization → 401 → "No reviews yet"; newsletter → URL <code>/?email=…</code>, no message. Solution branches: 2 lamps only; 1 POST, badge 1; address 200 + saved; reviews shown; newsletter 201 + message. No console errors. App port opens before the API on both frameworks. <strong>Not yet checked inside StackBlitz itself.</strong> Open each fork link once before the first interview.</p><p class="foot">Interviewer material: keep it away from candidates.</p></div>
+</body></html>

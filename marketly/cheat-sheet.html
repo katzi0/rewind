@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluation cheat sheet · Marketly (set 1)</title><style>*{box-sizing:border-box}html{background:#e4e4e4}body{margin:0;color:#222;font:13px/1.5 Verdana,Tahoma,Geneva,sans-serif}
+.banner{background:#1f3a6b;border-bottom:3px solid #c9a227;padding:10px 20px;color:#fff}.banner a{color:#fff;text-decoration:none}
+.banner b{font:italic bold 20px Georgia,'Times New Roman',serif}.banner span{color:#dbe4f3;font-size:12px;margin-left:10px}
+.tabs{max-width:1200px;margin:0 auto;padding:8px 24px 0;font-size:12px}.tabs a{display:inline-block;padding:5px 10px;color:#0033cc;border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:#fff;border-color:#b5b5b5;color:#1f3a6b;font-weight:bold}
+.page{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #b5b5b5;padding:16px 24px 30px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#1f3a6b;margin:18px 0 6px}h1{font-size:22px;margin-top:4px}h2{font-size:17px;border-bottom:1px solid #b5b5b5;padding-bottom:3px}h3{font-size:14px}
+a{color:#0033cc}p{margin:6px 0 10px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+th,td{border:1px solid #c8c8c8;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e8e8e8;color:#1f3a6b}tr:nth-child(even) td{background:#f6f8fb}
+code{font:12px Consolas,'Courier New',monospace;background:#f4f4f4;border:1px solid #ddd;padding:0 3px}pre code{display:block;padding:8px;overflow:auto}
+.foot{color:#777;font-size:11px;margin-top:24px}@media (max-width:640px){.page{padding:12px}.tabs{padding:6px 8px 0}}
+@media print{.banner,.tabs{display:none}.page{border:0}}</style></head><body>
+<div class="banner"><a href="../index.html"><b>Debug interview kit</b></a><span>Marketly (set 1) · Evaluation cheat sheet</span></div>
+<div class="tabs"><a href="../index.html">All links</a><a href="cheat-sheet.html" class=on>Evaluation cheat sheet</a><a href="answer-key.html">Answer key</a><a href="questions.html">Interviewer questions</a><a href="key.html">Interviewer key</a><a href="walkthrough.html">Walkthrough</a></div>
+<div class="page"><h1>Marketly debug exercise: evaluation cheat sheet</h1>
+<p>Dec 14, 2026</p>
+<h2>Links and before the call</h2>
+<p>The candidate gets five symptom-only tickets and must find each cause with DevTools before fixing. Score the method, not the number of fixes. Mid-level bar: 2.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Angular</th>
+<th>React</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Candidate (send this fork link)</td>
+<td><a href="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug" target="_blank" rel="noopener">debug</a></td>
+<td><a href="https://stackblitz.com/fork/github/katzi0/logout-question/tree/debug-react" target="_blank" rel="noopener">debug-react</a></td>
+</tr>
+<tr>
+<td>Solution (interviewer only)</td>
+<td><a href="https://stackblitz.com/github/katzi0/logout-question/tree/debug-solution" target="_blank" rel="noopener">debug-solution</a></td>
+<td><a href="https://stackblitz.com/github/katzi0/logout-question/tree/debug-react-solution" target="_blank" rel="noopener">debug-react-solution</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Visual study guide with the clue, debugger view and before/after code per ticket: <a href="walkthrough.html">Marketly debug walkthrough</a>. Full key: <a href="key.html">interviewer key</a>.</p>
+<ul>
+<li>☐ Open the fork link once yourself and check the app loads (StackBlitz not yet tested).</li>
+<li>☐ Open the solution link in your own tab.</li>
+<li>☐ Ask the candidate to open the preview in its own tab and share their whole browser window (don’t mention DevTools; see whether they open it).</li>
+<li>☐ If you reuse a project: interviewer tools (bottom right) → Reset demo data.</li>
+</ul>
+<h2>Run order and timing</h2>
+<p>Total 35–40 minutes. Tickets 1 and 2 are the core; the rest are extra signal.</p>
+<p><strong>Say:</strong> "Support sent us five tickets. For each one, reproduce it, find the cause and explain it before you change code. Think out loud. How you look matters more than how many you fix. Start with tickets 1 and 2."</p>
+<ol>
+<li><strong>Minute 0–3:</strong> they read the README, open the preview in its own tab, open DevTools.</li>
+<li><strong>Minute 3–15:</strong> ticket 1 (search race). By minute 15 they should have named the cause.</li>
+<li><strong>Minute 15–25:</strong> ticket 2 (double POST).</li>
+<li><strong>Minute 25–32:</strong> one of tickets 3, 4 or 5 (pick 4 if they are strong, 3 if they are average).</li>
+<li><strong>Minute 32–40:</strong> fix one ticket and test it, then the wrap-up questions.</li>
+</ol>
+<p>Short round (15 min): tickets 1 and 2 only. Stuck for 5 minutes on a ticket: give the nudge for that ticket (below), at most two nudges in total.</p>
+<h2>Ticket by ticket</h2>
+<p>Read across a row during the interview: the cause to expect, what earns a 2, what earns a 3, what caps the ticket, and the one nudge to give if stuck.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ticket</th>
+<th>Cause</th>
+<th>Must hear (2)</th>
+<th>For a 3</th>
+<th>Red flags</th>
+<th>Nudge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Typed "lamp", got headphones</td>
+<td>Race: every keystroke sends a request; <code>q=l</code> finishes last and overwrites</td>
+<td>Says the API is right and the order is wrong; points at <code>q=l</code> finishing last in the waterfall; fix cancels or ignores old responses</td>
+<td>Conditional breakpoint or throttling; Angular: <code>switchMap</code> vs <code>mergeMap</code>/<code>concatMap</code>; React: cleanup timing or <code>ignore</code> flag</td>
+<td>Debounce only; <code>mergeMap</code>; can't tell API from app</td>
+<td>"Look at when each search response arrives."</td>
+</tr>
+<tr>
+<td>2. One click, cart shows 2</td>
+<td>Angular: cold observable subscribed twice. React: listener added in an effect with no cleanup, StrictMode runs it twice</td>
+<td>"The server got two requests, so the app sent two"; finds where with the Initiator column or a breakpoint; fixes the cause</td>
+<td>Angular: explains cold vs hot, offers <code>share()</code>. React: explains why only in dev and why it's still a bug</td>
+<td>Disabling the button; <code>take(1)</code>; removing StrictMode; an "already added" flag</td>
+<td>"How many requests went out for one click? Who sent each?"</td>
+</tr>
+<tr>
+<td>3. Address won't save</td>
+<td>JSON body sent as <code>text/plain</code>; the API only parses JSON, sees an empty body, returns 400</td>
+<td>Reads the 400 and the response text; checks Payload, then Request Headers; fixes Content-Type (Angular: or passes the object)</td>
+<td>Compares with a working request unprompted; says the UI message hid the real error</td>
+<td>Changing the server without asking; adding form validation</td>
+<td>"Compare this request's headers with the cart request."</td>
+</tr>
+<tr>
+<td>4. "No reviews yet" everywhere</td>
+<td>Reviews use a full URL; <code>startsWith('/api/')</code> fails, so no token, 401; the catch turns it into "empty"</td>
+<td>"It's a 401, not an empty list"; sees the missing Authorization header; finds the check that skips it</td>
+<td>Fixes the rule by origin, not the one call; flags the catch that hides errors; security angle of <code>startsWith</code> on URLs</td>
+<td>Adding the header by hand in the reviews code; removing the check; only removing the catch</td>
+<td>"What status did the reviews request get?"</td>
+</tr>
+<tr>
+<td>5. Newsletter flickers, email in URL</td>
+<td>No <code>preventDefault()</code>: the browser submits the form, reloads, cancels the POST</td>
+<td>"The URL changed, so the page navigated"; knows forms submit themselves; adds <code>preventDefault()</code></td>
+<td>Turns on Preserve log unprompted; event listener breakpoint on submit; explains why the address form works</td>
+<td><code>type="button"</code> (breaks Enter); removing the form</td>
+<td>"Why did the Network tab go empty?"</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>React only:</strong> when the page loads, each GET (products, cart, address) shows twice in the Network tab. That's StrictMode running effects twice in dev: harmless, and not one of the five bugs. If the candidate chases it, say so. If they link it to ticket 2 on their own, count it as a senior signal.</p>
+<h2>Overall score</h2>
+<p>A 2 needs every "must" below; a 3 needs all of them plus at least two senior signals. Any red flag caps the score at 1.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Score</th>
+<th>What it looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Can't reproduce or locate a bug without heavy help; guesses and edits code at random.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Finds one bug with help; mostly <code>console.log</code>; can't say whether the API or the app is at fault; or a red flag below.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>All musts: reproduces first; uses status, payload, headers and order in the Network tab to decide API vs app; sets a real breakpoint and reads Scope or the call stack; states the cause before editing; explains and fixes tickets 1 and 2.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>All musts, plus two or more of: Initiator column, conditional breakpoint or logpoint, Preserve log, event listener breakpoint, throttling, comparing with a working request, a fix of the rule rather than the symptom, a clear explanation of the concept (cold vs hot, StrictMode, Content-Type, origin vs string).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Red flags (cap at 1):</strong> edits code before reproducing; only <code>console.log</code>, no breakpoints; deletes a <code>catch</code> or try/catch as the fix; debounce as the race fix; removes StrictMode to fix ticket 2; changes the server without asking who should change.</p>
+<p><strong>Hints:</strong> each nudge used lowers that ticket by half a point; two nudges is the limit.</p>
+<h2>Score sheet</h2>
+<p>Pick a value in each dropdown during the interview; write what they did in Notes.</p>
+<p>Framework:  · Decision:&#32;</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ticket</th>
+<th>Outcome</th>
+<th>Score</th>
+<th>Notes (tools used, nudges, quotes)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Search race</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2. Double POST</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3. Content-Type</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>4. Missing token</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>5. Form reload</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Overall (method)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Wrap-up questions</h2>
+<p>Pick one or two; each has the answer to listen for.</p>
+<ol>
+<li><strong>"How would you have caught ticket 1 before production?"</strong> Testing on a slow network (throttling), tests with delayed or out-of-order mocks.</li>
+<li><strong>"Tickets 3 and 4 showed no error anywhere. Why, and what would you change?"</strong> Catch-all handlers that swallow errors; show the API's error text, add an error state, log or monitor failed requests.</li>
+<li><strong>"The token check in ticket 4 tries to keep the token off other hosts. Is that a good idea?"</strong> Yes, the idea is right; the way it checks was wrong (comparing a string instead of the origin). An allow-list for future hosts.</li>
+<li><strong>React only: "Does ticket 2 happen in production?"</strong> No, StrictMode double-runs effects only in dev, but the effect is still unsafe and breaks on any remount.</li>
+<li><strong>Angular only: "When would you want two subscribers to share one request?"</strong> <code>share()</code> / <code>shareReplay(1)</code>, or cache the result in a signal or service.</li>
+</ol><p class="foot">Interviewer material: keep it away from candidates.</p></div>
+</body></html>

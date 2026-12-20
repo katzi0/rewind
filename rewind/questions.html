@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interviewer questions · Rewind (set 2)</title><style>*{box-sizing:border-box}html{background:#e4e4e4}body{margin:0;color:#222;font:13px/1.5 Verdana,Tahoma,Geneva,sans-serif}
+.banner{background:#1f3a6b;border-bottom:3px solid #c9a227;padding:10px 20px;color:#fff}.banner a{color:#fff;text-decoration:none}
+.banner b{font:italic bold 20px Georgia,'Times New Roman',serif}.banner span{color:#dbe4f3;font-size:12px;margin-left:10px}
+.tabs{max-width:1200px;margin:0 auto;padding:8px 24px 0;font-size:12px}.tabs a{display:inline-block;padding:5px 10px;color:#0033cc;border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:#fff;border-color:#b5b5b5;color:#1f3a6b;font-weight:bold}
+.page{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #b5b5b5;padding:16px 24px 30px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#1f3a6b;margin:18px 0 6px}h1{font-size:22px;margin-top:4px}h2{font-size:17px;border-bottom:1px solid #b5b5b5;padding-bottom:3px}h3{font-size:14px}
+a{color:#0033cc}p{margin:6px 0 10px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+th,td{border:1px solid #c8c8c8;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e8e8e8;color:#1f3a6b}tr:nth-child(even) td{background:#f6f8fb}
+code{font:12px Consolas,'Courier New',monospace;background:#f4f4f4;border:1px solid #ddd;padding:0 3px}pre code{display:block;padding:8px;overflow:auto}
+.foot{color:#777;font-size:11px;margin-top:24px}@media (max-width:640px){.page{padding:12px}.tabs{padding:6px 8px 0}}
+@media print{.banner,.tabs{display:none}.page{border:0}}</style></head><body>
+<div class="banner"><a href="../index.html"><b>Debug interview kit</b></a><span>Rewind (set 2) · Interviewer questions</span></div>
+<div class="tabs"><a href="../index.html">All links</a><a href="cheat-sheet.html">Evaluation cheat sheet</a><a href="answer-key.html">Answer key</a><a href="questions.html" class=on>Interviewer questions</a><a href="key.html">Interviewer key</a><a href="walkthrough.html">Walkthrough</a></div>
+<div class="page"><h1>Rewind debug: interviewer questions</h1>
+<p>Dec 18, 2026</p>
+<p>Every ticket: <strong>“Is this in the API or the app? How do you know?”</strong> (status, body, headers, timing). Nudge only after 5 minutes stuck, two at most. Extras 6–8: switch on in Interviewer tools, ask for a reload, read the symptom aloud.</p>
+<h2>Questions per ticket</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ticket</th>
+<th>Nudge (if stuck)</th>
+<th>Probe (after they find it)</th>
+<th>Good answer (2)</th>
+<th>Strong answer (3)</th>
+<th>Red flag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Poll</td>
+<td>“Leave the page and watch for 20 seconds.”</td>
+<td>“Why does it outlive the page?” · React: “Why two at once?”</td>
+<td>Calls go on after leaving; tears it down</td>
+<td><code>interval</code> never completes; React: StrictMode; checks Stock’s poll</td>
+<td>Polling flag; longer interval</td>
+</tr>
+<tr>
+<td>2. Ticks</td>
+<td>“What happens when the stock request returns?”</td>
+<td>“How does the grid know a row?”</td>
+<td>Ticks go as stock returns; new rows</td>
+<td><code>getRowId</code> = <code>track</code> / <code>key</code>; keeps scroll, focus</td>
+<td>Re-apply ticks; stop the poll</td>
+</tr>
+<tr>
+<td>3. Chart</td>
+<td>“Did new numbers arrive? Where do they stop?”</td>
+<td>“Why does leaving and back fix it?”</td>
+<td>New numbers; same object, no redraw</td>
+<td>Reference vs deep compare; reads the wrapper</td>
+<td>Re-create; <code>key</code> bump</td>
+</tr>
+<tr>
+<td>4. Rentals</td>
+<td>“Look at the rental history request URL.”</td>
+<td>“Who should decide what it asks for?”</td>
+<td><code>?q=dana</code> on history; grid reads URL</td>
+<td>Who owns a filter: page, URL or grid; explicit params</td>
+<td>Clear search; drop <code>q</code></td>
+</tr>
+<tr>
+<td>5. Card</td>
+<td>“Is the form in the DOM? Where?”</td>
+<td>“Why doesn’t a bigger z-index win?”</td>
+<td>In the DOM, behind; context on <code>&lt;main&gt;</code></td>
+<td>What makes stacking contexts; portal</td>
+<td><code>z-index: 99999</code></td>
+</tr>
+<tr>
+<td>6. Cols (extra)</td>
+<td>“Is the order saved? Then what changes it?”</td>
+<td>“Why only after a reload?”</td>
+<td>Saved; the config response resets it</td>
+<td>Two writers, one setting; <code>maintainColumnOrder</code> vs ordering the writes</td>
+<td><code>setTimeout</code> first</td>
+</tr>
+<tr>
+<td>7. Top (extra)</td>
+<td>“Compare the chart with the response.”</td>
+<td>“What if the sort changes tomorrow?”</td>
+<td>Two sort orders, paired by index</td>
+<td>Join by key; never trust two arrays to line up</td>
+<td>Sort one to match</td>
+</tr>
+<tr>
+<td>8. Fee (extra)</td>
+<td>“Did anything go to the server?”</td>
+<td>“Why did it say Saved?”</td>
+<td>No request; <code>compact()</code> drops 0 / null</td>
+<td>Falsy vs <code>undefined</code>; a toast that lies is its own bug</td>
+<td>Send every field</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Wrap-up (pick one or two)</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ask</th>
+<th>Good answer (2)</th>
+<th>Strong answer (3)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“How would you catch ticket 1 before production?”</td>
+<td>Watch requests after leaving a page</td>
+<td>Teardown test or lint rule</td>
+</tr>
+<tr>
+<td>“Ticket 8 said Saved. What would you change?”</td>
+<td>“Saved” only after success</td>
+<td>Also “nothing to save”; test 0 / null</td>
+</tr>
+<tr>
+<td>“Where should a list’s filter live?”</td>
+<td>The page, passed down</td>
+<td>URL for the page; explicit inputs</td>
+</tr>
+<tr>
+<td>“What helped you most today?”</td>
+<td>Names one</td>
+<td>Names one and why it saved time</td>
+</tr>
+<tr>
+<td>NG: “What ends a subscription for you?”</td>
+<td><code>async</code> pipe, <code>takeUntilDestroyed</code></td>
+<td><code>interval</code> never completes</td>
+</tr>
+<tr>
+<td>React: “Why do effects run twice in dev?”</td>
+<td>To expose missing cleanup</td>
+<td>Same as a remount; prod leaks on revisit</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Score sheet</h2>
+<p>Framework:  · Decision:&#32;</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ticket</th>
+<th>Outcome</th>
+<th>Score</th>
+<th>Notes (answers, nudges used)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Poll</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2. Ticks</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3. Chart</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>4. Rentals</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>5. Card</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>6. Cols (extra)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>7. Top (extra)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>8. Fee (extra)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Wrap-up</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div><p class="foot">Interviewer material: keep it away from candidates.</p></div>
+</body></html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer key · Marketly (set 1)</title><style>*{box-sizing:border-box}html{background:#e4e4e4}body{margin:0;color:#222;font:13px/1.5 Verdana,Tahoma,Geneva,sans-serif}
+.banner{background:#1f3a6b;border-bottom:3px solid #c9a227;padding:10px 20px;color:#fff}.banner a{color:#fff;text-decoration:none}
+.banner b{font:italic bold 20px Georgia,'Times New Roman',serif}.banner span{color:#dbe4f3;font-size:12px;margin-left:10px}
+.tabs{max-width:1200px;margin:0 auto;padding:8px 24px 0;font-size:12px}.tabs a{display:inline-block;padding:5px 10px;color:#0033cc;border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:#fff;border-color:#b5b5b5;color:#1f3a6b;font-weight:bold}
+.page{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #b5b5b5;padding:16px 24px 30px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#1f3a6b;margin:18px 0 6px}h1{font-size:22px;margin-top:4px}h2{font-size:17px;border-bottom:1px solid #b5b5b5;padding-bottom:3px}h3{font-size:14px}
+a{color:#0033cc}p{margin:6px 0 10px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:12px}
+th,td{border:1px solid #c8c8c8;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e8e8e8;color:#1f3a6b}tr:nth-child(even) td{background:#f6f8fb}
+code{font:12px Consolas,'Courier New',monospace;background:#f4f4f4;border:1px solid #ddd;padding:0 3px}pre code{display:block;padding:8px;overflow:auto}
+.foot{color:#777;font-size:11px;margin-top:24px}@media (max-width:640px){.page{padding:12px}.tabs{padding:6px 8px 0}}
+@media print{.banner,.tabs{display:none}.page{border:0}}</style></head><body>
+<div class="banner"><a href="../index.html"><b>Debug interview kit</b></a><span>Marketly (set 1) · Answer key</span></div>
+<div class="tabs"><a href="../index.html">All links</a><a href="cheat-sheet.html">Evaluation cheat sheet</a><a href="answer-key.html" class=on>Answer key</a><a href="questions.html">Interviewer questions</a><a href="key.html">Interviewer key</a><a href="walkthrough.html">Walkthrough</a></div>
+<div class="page"><h1>Marketly debug: answer key</h1>
+<p>Dec 14, 2026</p>
+<p>NG = Angular. Score the method, not the number of fixes. React: each GET shows twice on page load (StrictMode in dev); not one of the bugs.</p>
+<h2>Answers by ticket</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ticket</th>
+<th>Cause</th>
+<th>Clue</th>
+<th>Right fix</th>
+<th>Wrong or partial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. "lamp" shows all</td>
+<td>Race: the old <code>q=l</code> response lands last</td>
+<td>Waterfall: <code>q=l</code> finishes last; body <code>"query":"l"</code></td>
+<td>Cancel stale requests. NG <code>switchMap</code>; React <code>AbortController</code> in cleanup</td>
+<td>Debounce only; <code>mergeMap</code>; <code>concatMap</code> (slow)</td>
+</tr>
+<tr>
+<td>2. One click, cart 2</td>
+<td>NG: subscribed twice (cold). React: listener with no cleanup, StrictMode runs it twice</td>
+<td>Two <code>POST /cart/items</code>; Initiator column</td>
+<td>NG: one subscribe or <code>share()</code>. React: cleanup removes the listener</td>
+<td>Disable button; <code>take(1)</code>; drop StrictMode</td>
+</tr>
+<tr>
+<td>3. Address fails</td>
+<td>JSON sent as <code>text/plain</code>, API sees an empty body</td>
+<td>400; Payload fine; <code>Content-Type: text/plain</code></td>
+<td>NG: pass the object. React: add <code>Content-Type: application/json</code></td>
+<td>Change the server; add validation</td>
+</tr>
+<tr>
+<td>4. No reviews</td>
+<td>Full URL fails <code>startsWith('/api/')</code>: no token, 401, catch shows empty</td>
+<td>401; no <code>Authorization</code> header</td>
+<td>Check origin and path with <code>new URL()</code></td>
+<td>Header by hand; remove the check; remove the catch only</td>
+</tr>
+<tr>
+<td>5. Newsletter flickers</td>
+<td>No <code>preventDefault()</code>: native submit reloads, POST cancelled</td>
+<td><code>?email=</code> in URL; Preserve log: POST (canceled)</td>
+<td><code>event.preventDefault()</code> (NG: or <code>ngSubmit</code>)</td>
+<td><code>type="button"</code>; remove the form; React <code>return false</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Scoring</h2>
+<ul>
+<li><strong>2:</strong> reproduces first; uses status, payload, headers and timing to say API or app; reads values at a breakpoint; names the cause before editing; fixes tickets 1 and 2.</li>
+<li><strong>3:</strong> a 2 plus two of: Initiator, conditional breakpoint, Preserve log, submit breakpoint, throttling, comparing with a working request, fixing the rule.</li>
+<li><strong>Cap at 1:</strong> edits before reproducing; only <code>console.log</code>; deletes a catch; debounce for the race; removes StrictMode. Each hint −½, two max.</li>
+</ul><p class="foot">Interviewer material: keep it away from candidates.</p></div>
+</body></html>
