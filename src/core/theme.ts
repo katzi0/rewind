@@ -1,29 +1,32 @@
-import { colorSchemeDark, themeQuartz } from 'ag-grid-community';
+import { themeBalham } from 'ag-grid-community';
 import { AgChartThemeOverrides, AgChartTheme } from 'ag-charts-community';
 
-export const gridTheme = themeQuartz.withPart(colorSchemeDark).withParams({
-  backgroundColor: '#17122e',
-  foregroundColor: '#f3ecff',
-  headerBackgroundColor: '#211a40',
-  accentColor: '#ff4fb4',
-  borderColor: '#3a2f66',
-  rowHoverColor: '#2a2150',
-  selectedRowBackgroundColor: '#3a1f4f',
-  fontFamily: 'Inter, system-ui, sans-serif',
-  fontSize: 13,
-  headerFontWeight: 700,
-  wrapperBorderRadius: 10,
+const font = 'Verdana, Tahoma, Geneva, sans-serif';
+
+export const gridTheme = themeBalham.withParams({
+  fontFamily: font,
+  fontSize: 12,
+  backgroundColor: '#ffffff',
+  foregroundColor: '#222222',
+  headerBackgroundColor: '#e8e8e8',
+  headerTextColor: '#1f3a6b',
+  oddRowBackgroundColor: '#f3f6fb',
+  borderColor: '#b5b5b5',
+  accentColor: '#316ac5',
+  rowHoverColor: '#fff8d6',
+  selectedRowBackgroundColor: '#cddcf2',
+  wrapperBorderRadius: 0,
 });
 
 const overrides: AgChartThemeOverrides = {
   common: {
-    background: { fill: '#17122e' },
-    title: { color: '#f3ecff', fontFamily: 'Inter, system-ui, sans-serif', fontSize: 14, fontWeight: 'bold' },
+    background: { fill: '#ffffff' },
+    title: { color: '#1f3a6b', fontFamily: font, fontSize: 13, fontWeight: 'bold' },
   },
 };
 
 export const chartTheme: AgChartTheme = {
-  baseTheme: 'ag-default-dark',
-  palette: { fills: ['#ff4fb4', '#36e0ff', '#ffd23f'], strokes: ['#ff4fb4', '#36e0ff', '#ffd23f'] },
+  baseTheme: 'ag-default',
+  palette: { fills: ['#3d6db5', '#c35a00', '#5a8a2e'], strokes: ['#2b5390', '#9a4700', '#43691f'] },
   overrides,
 };
